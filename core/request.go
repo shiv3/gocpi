@@ -25,3 +25,20 @@ func RequestIDFromContext(ctx context.Context) string {
 	id, _ := ctx.Value(requestIDKey{}).(string)
 	return id
 }
+
+// unsafeRetryKey is the context key that opts a call in to retrying
+// non-idempotent requests.
+type unsafeRetryKey struct{}
+
+// ContextWithUnsafeRetry returns a context that lets Client.Do retry
+// non-idempotent requests (POST, PATCH, ...) on any retryable failure, not only
+// when the request was certainly not processed. Use it only when the endpoint is
+// idempotent or duplicates are acceptable.
+func ContextWithUnsafeRetry(ctx context.Context) context.Context {
+	return context.WithValue(ctx, unsafeRetryKey{}, true)
+}
+
+func unsafeRetryFromContext(ctx context.Context) bool {
+	v, _ := ctx.Value(unsafeRetryKey{}).(bool)
+	return v
+}

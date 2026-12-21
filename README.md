@@ -127,6 +127,9 @@ e.Any("/ocpi/*", echo.WrapHandler(http.StripPrefix("/ocpi", cpo.Handler())))    
 ### eMSP client
 
 ```go
+// Retries are safe by default: GET/HEAD/OPTIONS/PUT/DELETE retry on transport
+// errors and 429/5xx; POST/PATCH retry only on 429 or when the connection could
+// not be established. Opt in per call with core.ContextWithUnsafeRetry(ctx).
 emsp := core.NewClient(core.WithToken(tokenA), core.WithRetry(3))
 
 // Register: discover versions, exchange credentials.

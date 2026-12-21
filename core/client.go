@@ -4,12 +4,15 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"log/slog"
 	"math"
 	"math/rand/v2"
+	"net"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/shiv3/gocpi/core/observability"
@@ -20,6 +23,15 @@ import (
 // injects auth, request-ID and tracing headers, optionally retries transient
 // failures, records metrics, and exposes the raw response for the generic Decode
 // helper.
+//
+// Retries are only attempted when they are safe. Idempotent methods (GET, HEAD,
+// OPTIONS, PUT, DELETE) are retried on transport errors and 429/500/502/503/504.
+// Any other method (POST, PATCH, ...) is retried only when the peer certainly
+// did not process the request: on a 429 response or on a failure to establish
+// the connection (dial/DNS errors). A POST that failed after it may have been
+// sent (5xx, reset, timeout) is never repeated automatically, because the peer
+// may already have acted on it (e.g. a START_SESSION command). Use
+// ContextWithUnsafeRetry to opt in to full retries for a single call.
 type Client struct {
 	doer       transport.Doer
 	token      string
@@ -53,9 +65,16 @@ func NewClient(opts ...ClientOption) *Client {
 
 // Do performs an OCPI HTTP request to rawURL, injecting the Authorization (Token)
 // header and X-Request-ID/X-Correlation-ID. body, when non-nil, is JSON-encoded.
-// Transient transport errors and 429/5xx responses are retried up to the
-// configured number of attempts with exponential backoff. The caller decodes the
-// response via Decode[T].
+// Transient failures are retried up to the configured number of attempts
+// (WithRetry) with exponential backoff, subject to the method rule: idempotent
+// methods (GET, HEAD, OPTIONS, PUT, DELETE) are retried on transport errors and
+// 429/500/502/503/504; other methods (POST, PATCH, ...) are retried only on 429
+// or when the connection could not be established (dial/DNS error), since
+// anything else may mean the peer already processed the request. When a failure
+// is not retried, the response (for a status) or the error (for a transport
+// failure) is returned as-is. ContextWithUnsafeRetry lifts the restriction for
+// one call. Retries stop as soon as ctx is done. The caller decodes the response
+// via Decode[T].
 func (c *Client) Do(ctx context.Context, method, rawURL string, body any) (*http.Response, error) {
 	var bodyBytes []byte
 	if body != nil {
@@ -67,6 +86,7 @@ func (c *Client) Do(ctx context.Context, method, rawURL string, body any) (*http
 	}
 
 	attempts := c.maxRetries + 1
+	unsafe := unsafeRetryFromContext(ctx)
 	var lastErr error
 	for i := 0; i < attempts; i++ {
 		if i > 0 {
@@ -100,10 +120,14 @@ func (c *Client) Do(ctx context.Context, method, rawURL string, body any) (*http
 		resp, err := c.doer.Do(req)
 		if err != nil {
 			lastErr = err
-			continue // retry transport errors
+			if ctx.Err() != nil || !(unsafe || idempotentMethod(method) || neverSent(err)) {
+				return nil, err
+			}
+			continue
 		}
 		c.metrics.ObserveClient(method, resp.StatusCode, time.Since(start))
-		if i < attempts-1 && retryableStatus(resp.StatusCode) {
+		if i < attempts-1 && retryableStatus(resp.StatusCode) &&
+			(unsafe || idempotentMethod(method) || resp.StatusCode == http.StatusTooManyRequests) {
 			_ = resp.Body.Close()
 			lastErr = fmt.Errorf("core: retryable status %d", resp.StatusCode)
 			continue
@@ -111,6 +135,27 @@ func (c *Client) Do(ctx context.Context, method, rawURL string, body any) (*http
 		return resp, nil
 	}
 	return nil, lastErr
+}
+
+// idempotentMethod reports whether method is safe to repeat (RFC 9110 9.2.2).
+func idempotentMethod(method string) bool {
+	switch strings.ToUpper(method) {
+	case http.MethodGet, http.MethodHead, http.MethodOptions, http.MethodPut, http.MethodDelete:
+		return true
+	}
+	return false
+}
+
+// neverSent reports whether err proves the request was never sent: the
+// connection could not be established (dial or DNS failure). TLS handshake
+// failures and timeouts after connect are deliberately not included.
+func neverSent(err error) bool {
+	var dnsErr *net.DNSError
+	if errors.As(err, &dnsErr) {
+		return true
+	}
+	var opErr *net.OpError
+	return errors.As(err, &opErr) && opErr.Op == "dial"
 }
 
 func retryableStatus(code int) bool {
@@ -154,6 +199,9 @@ func WithClientMetrics(m observability.Metrics) ClientOption {
 }
 
 // WithRetry sets how many times a transient failure is retried (0 = no retry).
+// Non-idempotent requests (POST, PATCH, ...) are retried only when they were
+// certainly not processed (429 or a dial failure); see Client.Do and
+// ContextWithUnsafeRetry.
 func WithRetry(maxRetries int) ClientOption { return func(c *Client) { c.maxRetries = maxRetries } }
 
 // WithRetryBackoff sets the base delay for exponential backoff between retries.
