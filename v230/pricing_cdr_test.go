@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/shopspring/decimal"
+	"github.com/shiv3/gocpi/core/types"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -20,7 +20,7 @@ func requireInvalidInput(t *testing.T, err error) {
 }
 
 // energyTariff builds a single-element ENERGY tariff with the given id and price.
-func energyTariff(id string, price decimal.Decimal, start time.Time) v230.Tariff {
+func energyTariff(id string, price types.Number, start time.Time) v230.Tariff {
 	return v230.Tariff{
 		ID:          id,
 		Currency:    "EUR",
@@ -34,7 +34,7 @@ func energyTariff(id string, price decimal.Decimal, start time.Time) v230.Tariff
 	}
 }
 
-func energyPeriod(start time.Time, tariffID *string, kwh decimal.Decimal) v230.ChargingPeriod {
+func energyPeriod(start time.Time, tariffID *string, kwh types.Number) v230.ChargingPeriod {
 	return v230.ChargingPeriod{
 		StartDateTime: start,
 		TariffID:      tariffID,
@@ -43,7 +43,7 @@ func energyPeriod(start time.Time, tariffID *string, kwh decimal.Decimal) v230.C
 }
 
 func TestCalculateCDR_SingleEmbeddedTariff(t *testing.T) {
-	d := decimal.RequireFromString
+	d := types.RequireNumber
 	start := time.Date(2026, 6, 24, 9, 0, 0, 0, time.UTC)
 	id := "a"
 	base := func(periods []v230.ChargingPeriod) v230.CDR {
@@ -64,13 +64,13 @@ func TestCalculateCDR_SingleEmbeddedTariff(t *testing.T) {
 	t.Run("omitted tariff_id applies the single tariff", func(t *testing.T) {
 		rep, err := v230.CalculateCDR(base([]v230.ChargingPeriod{energyPeriod(start, nil, d("10"))}), pricing.Options{CurrencyPrecision: ptrInt(2)})
 		require.NoError(t, err)
-		assert.True(t, rep.TotalEnergyCost.BeforeTaxes.Equal(d("3.00")), "got %s", rep.TotalEnergyCost.BeforeTaxes)
+		assert.True(t, rep.TotalEnergyCost.BeforeTaxes.Equal(d("3.00").Decimal), "got %s", rep.TotalEnergyCost.BeforeTaxes)
 	})
 
 	t.Run("matching tariff_id applies", func(t *testing.T) {
 		rep, err := v230.CalculateCDR(base([]v230.ChargingPeriod{energyPeriod(start, &id, d("10"))}), pricing.Options{CurrencyPrecision: ptrInt(2)})
 		require.NoError(t, err)
-		assert.True(t, rep.TotalEnergyCost.BeforeTaxes.Equal(d("3.00")), "got %s", rep.TotalEnergyCost.BeforeTaxes)
+		assert.True(t, rep.TotalEnergyCost.BeforeTaxes.Equal(d("3.00").Decimal), "got %s", rep.TotalEnergyCost.BeforeTaxes)
 	})
 
 	t.Run("non-matching tariff_id is rejected", func(t *testing.T) {
@@ -81,7 +81,7 @@ func TestCalculateCDR_SingleEmbeddedTariff(t *testing.T) {
 }
 
 func TestCalculateCDR_MultiTariffResolution(t *testing.T) {
-	d := decimal.RequireFromString
+	d := types.RequireNumber
 	start := time.Date(2026, 6, 24, 9, 0, 0, 0, time.UTC)
 	a, b := "a", "b"
 	cdr := v230.CDR{
@@ -106,12 +106,12 @@ func TestCalculateCDR_MultiTariffResolution(t *testing.T) {
 	rep, err := v230.CalculateCDR(cdr, pricing.Options{CurrencyPrecision: ptrInt(2)})
 	require.NoError(t, err)
 	// 10kWh*0.30 + 10kWh*0.50 = 3.00 + 5.00 = 8.00 (each period priced at its tariff).
-	assert.True(t, rep.TotalEnergyCost.BeforeTaxes.Equal(d("8.00")), "got %s", rep.TotalEnergyCost.BeforeTaxes)
-	assert.True(t, rep.TotalCost.BeforeTaxes.Equal(d("8.00")), "got %s", rep.TotalCost.BeforeTaxes)
+	assert.True(t, rep.TotalEnergyCost.BeforeTaxes.Equal(d("8.00").Decimal), "got %s", rep.TotalEnergyCost.BeforeTaxes)
+	assert.True(t, rep.TotalCost.BeforeTaxes.Equal(d("8.00").Decimal), "got %s", rep.TotalCost.BeforeTaxes)
 }
 
 func TestCalculateCDR_NilTariffIDMulti(t *testing.T) {
-	d := decimal.RequireFromString
+	d := types.RequireNumber
 	start := time.Date(2026, 6, 24, 9, 0, 0, 0, time.UTC)
 	a, b := "a", "b"
 	cdr := v230.CDR{
@@ -136,12 +136,12 @@ func TestCalculateCDR_NilTariffIDMulti(t *testing.T) {
 	rep, err := v230.CalculateCDR(cdr, pricing.Options{CurrencyPrecision: ptrInt(2)})
 	require.NoError(t, err)
 	// Only the first period is priced (10*0.30=3.00); the nil-tariff period is zero-cost.
-	assert.True(t, rep.TotalEnergyCost.BeforeTaxes.Equal(d("3.00")), "got %s", rep.TotalEnergyCost.BeforeTaxes)
+	assert.True(t, rep.TotalEnergyCost.BeforeTaxes.Equal(d("3.00").Decimal), "got %s", rep.TotalEnergyCost.BeforeTaxes)
 	assert.True(t, hasWarningCode(rep.Warnings, pricing.WarnPeriodNoTariff), "warnings: %#v", rep.Warnings)
 }
 
 func TestCalculateCDR_UnknownTariffID(t *testing.T) {
-	d := decimal.RequireFromString
+	d := types.RequireNumber
 	start := time.Date(2026, 6, 24, 9, 0, 0, 0, time.UTC)
 	a, ghost := "a", "ghost"
 	cdr := v230.CDR{
@@ -164,7 +164,7 @@ func TestCalculateCDR_UnknownTariffID(t *testing.T) {
 }
 
 func TestCalculateCDR_EmptyTariffs(t *testing.T) {
-	d := decimal.RequireFromString
+	d := types.RequireNumber
 	start := time.Date(2026, 6, 24, 9, 0, 0, 0, time.UTC)
 	cdr := v230.CDR{
 		CountryCode:     "NL",
@@ -181,7 +181,7 @@ func TestCalculateCDR_EmptyTariffs(t *testing.T) {
 }
 
 func TestVerifyCDR_SingleEmbeddedTariff(t *testing.T) {
-	d := decimal.RequireFromString
+	d := types.RequireNumber
 	start := time.Date(2026, 6, 24, 9, 0, 0, 0, time.UTC)
 	id := "a"
 	energyCost := v230.Price{BeforeTaxes: d("3.00")}

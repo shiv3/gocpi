@@ -7,6 +7,7 @@ import (
 	"github.com/shopspring/decimal"
 
 	pricing "github.com/shiv3/gocpi/core/pricing"
+	"github.com/shiv3/gocpi/core/types"
 )
 
 func invalidInput(format string, a ...any) error {
@@ -185,8 +186,8 @@ func newNeutralInput(cdr CDR, tariffs []pricing.Tariff) pricing.Input {
 			TotalParkingCost:     moneyFromPrice(cdr.TotalParkingCost),
 			TotalFixedCost:       moneyFromPrice(cdr.TotalFixedCost),
 			TotalReservationCost: moneyFromPrice(cdr.TotalReservationCost),
-			TotalEnergy:          decimalPtr(cdr.TotalEnergy),
-			TotalTime:            decimalPtr(cdr.TotalTime),
+			TotalEnergy:          decimalPtr(cdr.TotalEnergy.Decimal),
+			TotalTime:            decimalPtr(cdr.TotalTime.Decimal),
 		},
 	}
 }
@@ -243,7 +244,7 @@ func priceComponentToInput(component PriceComponent, taxIncluded TaxIncluded) (p
 
 	out := pricing.PriceComponent{
 		Type:     dim,
-		Price:    component.Price,
+		Price:    component.Price.Decimal,
 		StepSize: component.StepSize,
 	}
 
@@ -259,10 +260,10 @@ func priceComponentToInput(component PriceComponent, taxIncluded TaxIncluded) (p
 			return pricing.PriceComponent{}, invalidInput("tax_included YES with VAT %s divides by zero", component.VAT)
 		}
 		out.Price = component.Price.Div(taxFactor)
-		out.Taxes = []pricing.TaxAmount{{Percent: component.VAT}}
+		out.Taxes = []pricing.TaxAmount{{Percent: optDecimal(component.VAT)}}
 	default:
 		if component.VAT != nil {
-			out.Taxes = []pricing.TaxAmount{{Percent: component.VAT}}
+			out.Taxes = []pricing.TaxAmount{{Percent: optDecimal(component.VAT)}}
 		}
 	}
 
@@ -279,12 +280,12 @@ func restrictionsToInput(restrictions *TariffRestrictions) (*pricing.Restriction
 		EndTime:    restrictions.EndTime,
 		StartDate:  restrictions.StartDate,
 		EndDate:    restrictions.EndDate,
-		MinKwh:     restrictions.MinKwh,
-		MaxKwh:     restrictions.MaxKwh,
-		MinCurrent: restrictions.MinCurrent,
-		MaxCurrent: restrictions.MaxCurrent,
-		MinPower:   restrictions.MinPower,
-		MaxPower:   restrictions.MaxPower,
+		MinKwh:     optDecimal(restrictions.MinKwh),
+		MaxKwh:     optDecimal(restrictions.MaxKwh),
+		MinCurrent: optDecimal(restrictions.MinCurrent),
+		MaxCurrent: optDecimal(restrictions.MaxCurrent),
+		MinPower:   optDecimal(restrictions.MinPower),
+		MaxPower:   optDecimal(restrictions.MaxPower),
 		DayOfWeek:  make([]time.Weekday, 0, len(restrictions.DayOfWeek)),
 	}
 	if restrictions.MinDuration != nil {
@@ -342,7 +343,7 @@ func periodToInput(period ChargingPeriod) (pricing.Period, []pricing.Warning, er
 		}
 		seen[dim.Type] = struct{}{}
 
-		volume := decimalPtr(dim.Volume)
+		volume := decimalPtr(dim.Volume.Decimal)
 		switch dim.Type {
 		case CdrDimensionTypeEnergy:
 			out.Energy = volume
@@ -360,10 +361,10 @@ func periodToInput(period ChargingPeriod) (pricing.Period, []pricing.Warning, er
 			out.MinCurrent = volume
 		case CdrDimensionTypePower:
 			out.MinPower = volume
-			out.MaxPower = decimalPtr(dim.Volume)
+			out.MaxPower = decimalPtr(dim.Volume.Decimal)
 		case CdrDimensionTypeCurrent:
 			out.MinCurrent = volume
-			out.MaxCurrent = decimalPtr(dim.Volume)
+			out.MaxCurrent = decimalPtr(dim.Volume.Decimal)
 		case CdrDimensionTypeEnergyImport,
 			CdrDimensionTypeEnergyExport,
 			CdrDimensionTypeReservationTime,
@@ -387,8 +388,8 @@ func moneyFromPriceLimit(price *PriceLimit) *pricing.Money {
 		return nil
 	}
 	return &pricing.Money{
-		BeforeTaxes: price.BeforeTaxes,
-		AfterTaxes:  price.AfterTaxes,
+		BeforeTaxes: price.BeforeTaxes.Decimal,
+		AfterTaxes:  optDecimal(price.AfterTaxes),
 	}
 }
 
@@ -397,7 +398,7 @@ func moneyFromPrice(price *Price) *pricing.Money {
 		return nil
 	}
 	return &pricing.Money{
-		BeforeTaxes: price.BeforeTaxes,
+		BeforeTaxes: price.BeforeTaxes.Decimal,
 		Taxes:       mapTaxes(price.Taxes),
 	}
 }
@@ -409,10 +410,10 @@ func mapTaxes(taxes []TaxAmount) []pricing.TaxAmount {
 
 	out := make([]pricing.TaxAmount, 0, len(taxes))
 	for _, tax := range taxes {
-		amount := tax.Amount
+		amount := tax.Amount.Decimal
 		out = append(out, pricing.TaxAmount{
 			Name:    tax.Name,
-			Percent: tax.Percentage,
+			Percent: optDecimal(tax.Percentage),
 			Amount:  &amount,
 		})
 	}
@@ -427,4 +428,13 @@ func decimalPtr(value decimal.Decimal) *decimal.Decimal {
 func durationSecondsPtr(seconds int) *time.Duration {
 	duration := time.Duration(seconds) * time.Second
 	return &duration
+}
+
+// optDecimal unwraps an optional OCPI number into the plain decimal used by
+// core/pricing. The result does not alias the input.
+func optDecimal(n *types.Number) *decimal.Decimal {
+	if n == nil {
+		return nil
+	}
+	return decimalPtr(n.Decimal)
 }

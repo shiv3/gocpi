@@ -3,7 +3,7 @@
 package v221
 
 import (
-	"github.com/shopspring/decimal"
+	"github.com/shiv3/gocpi/core/types"
 	"time"
 )
 
@@ -49,14 +49,14 @@ type ChargingProfile struct {
 	StartDateTime         *time.Time              `json:"start_date_time,omitempty"`
 	Duration              *int                    `json:"duration,omitempty"`
 	ChargingRateUnit      ChargingRateUnit        `json:"charging_rate_unit" validate:"required"`
-	MinChargingRate       *decimal.Decimal        `json:"min_charging_rate,omitempty"`
+	MinChargingRate       *types.Number           `json:"min_charging_rate,omitempty"`
 	ChargingProfilePeriod []ChargingProfilePeriod `json:"charging_profile_period,omitempty"`
 }
 
 // ChargingProfilePeriod: Charging profile period structure defines a time period in a charging profile, as used in: ChargingProfile
 type ChargingProfilePeriod struct {
-	StartPeriod int             `json:"start_period" validate:"required"`
-	Limit       decimal.Decimal `json:"limit" validate:"required"`
+	StartPeriod int          `json:"start_period" validate:"required"`
+	Limit       types.Number `json:"limit" validate:"required"`
 }
 
 // ChargingRateUnit: Unit in which a charging profile is defined.

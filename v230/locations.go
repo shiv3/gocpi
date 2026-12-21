@@ -3,7 +3,7 @@
 package v230
 
 import (
-	"github.com/shopspring/decimal"
+	"github.com/shiv3/gocpi/core/types"
 	"time"
 )
 
@@ -148,18 +148,18 @@ type Parking struct {
 	ID                    string            `json:"id" validate:"required,max=36"`
 	PhysicalReference     *string           `json:"physical_reference,omitempty" validate:"omitempty,max=12"`
 	VehicleTypes          []VehicleType     `json:"vehicle_types" validate:"required,min=1"`
-	MaxVehicleWeight      *decimal.Decimal  `json:"max_vehicle_weight,omitempty"`
-	MaxVehicleHeight      *decimal.Decimal  `json:"max_vehicle_height,omitempty"`
-	MaxVehicleLength      *decimal.Decimal  `json:"max_vehicle_length,omitempty"`
-	MaxVehicleWidth       *decimal.Decimal  `json:"max_vehicle_width,omitempty"`
-	ParkingSpaceLength    *decimal.Decimal  `json:"parking_space_length,omitempty"`
-	ParkingSpaceWidth     *decimal.Decimal  `json:"parking_space_width,omitempty"`
+	MaxVehicleWeight      *types.Number     `json:"max_vehicle_weight,omitempty"`
+	MaxVehicleHeight      *types.Number     `json:"max_vehicle_height,omitempty"`
+	MaxVehicleLength      *types.Number     `json:"max_vehicle_length,omitempty"`
+	MaxVehicleWidth       *types.Number     `json:"max_vehicle_width,omitempty"`
+	ParkingSpaceLength    *types.Number     `json:"parking_space_length,omitempty"`
+	ParkingSpaceWidth     *types.Number     `json:"parking_space_width,omitempty"`
 	DangerousGoodsAllowed *bool             `json:"dangerous_goods_allowed,omitempty"`
 	Direction             *ParkingDirection `json:"direction,omitempty"`
 	DriveThrough          *bool             `json:"drive_through,omitempty"`
 	RestrictedToType      bool              `json:"restricted_to_type"`
 	ReservationRequired   bool              `json:"reservation_required"`
-	TimeLimit             *decimal.Decimal  `json:"time_limit,omitempty"`
+	TimeLimit             *types.Number     `json:"time_limit,omitempty"`
 	Roofed                *bool             `json:"roofed,omitempty"`
 	Images                []Image           `json:"images,omitempty"`
 	Lighting              *bool             `json:"lighting,omitempty"`
@@ -275,13 +275,13 @@ type EnergyMix struct {
 // EnergySource: Key-value pairs (enum + percentage) of energy sources. All given values of all categories should add up to 100 percent.
 type EnergySource struct {
 	Source     EnergySourceCategory `json:"source" validate:"required"`
-	Percentage decimal.Decimal      `json:"percentage" validate:"required"`
+	Percentage types.Number         `json:"percentage" validate:"required"`
 }
 
 // EnvironmentalImpact: Amount of waste produced/emitted per kWh.
 type EnvironmentalImpact struct {
 	Category EnvironmentalImpactCategory `json:"category" validate:"required"`
-	Amount   decimal.Decimal             `json:"amount" validate:"required"`
+	Amount   types.Number                `json:"amount" validate:"required"`
 }
 
 // StatusSchedule: This type is used to schedule status periods in the future. The eMSP can provide this information to the EV user for trip planning purposes. A period MAY have no end.

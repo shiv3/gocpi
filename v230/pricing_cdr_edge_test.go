@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/shopspring/decimal"
+	"github.com/shiv3/gocpi/core/types"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -13,7 +13,7 @@ import (
 )
 
 func TestCalculateCDR_DuplicateTariffID(t *testing.T) {
-	d := decimal.RequireFromString
+	d := types.RequireNumber
 	start := time.Date(2026, 6, 24, 9, 0, 0, 0, time.UTC)
 	dup := "dup"
 	cdr := v230.CDR{
@@ -36,7 +36,7 @@ func TestCalculateCDR_DuplicateTariffID(t *testing.T) {
 }
 
 func TestCalculateCDR_EmptyIDMultiTariff(t *testing.T) {
-	d := decimal.RequireFromString
+	d := types.RequireNumber
 	start := time.Date(2026, 6, 24, 9, 0, 0, 0, time.UTC)
 	a := "a"
 	cdr := v230.CDR{
@@ -59,7 +59,7 @@ func TestCalculateCDR_EmptyIDMultiTariff(t *testing.T) {
 }
 
 func TestCalculateCDR_MultiCurrency(t *testing.T) {
-	d := decimal.RequireFromString
+	d := types.RequireNumber
 	start := time.Date(2026, 6, 24, 9, 0, 0, 0, time.UTC)
 	a, b := "a", "b"
 	usd := energyTariff(b, d("0.50"), start)
@@ -87,7 +87,7 @@ func TestCalculateCDR_MultiCurrency(t *testing.T) {
 }
 
 func TestVerifyCDR_VolumeAuditIncludesNoTariffPeriod(t *testing.T) {
-	d := decimal.RequireFromString
+	d := types.RequireNumber
 	start := time.Date(2026, 6, 24, 9, 0, 0, 0, time.UTC)
 	a, b := "a", "b"
 	energyCost := v230.Price{BeforeTaxes: d("3.00")}

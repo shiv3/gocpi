@@ -3,7 +3,7 @@
 package v230
 
 import (
-	"github.com/shopspring/decimal"
+	"github.com/shiv3/gocpi/core/types"
 	"time"
 )
 
@@ -19,22 +19,22 @@ import (
 // no restrictions containing one Price Component with type = FLAT and price = 0.00 has to
 // be provided.
 type Tariff struct {
-	CountryCode        string           `json:"country_code" validate:"required,len=2"`
-	PartyID            string           `json:"party_id" validate:"required,len=3"`
-	ID                 string           `json:"id" validate:"required,max=36"`
-	Currency           string           `json:"currency" validate:"required,len=3"`
-	Type               *TariffType      `json:"type,omitempty"`
-	TariffAltText      []DisplayText    `json:"tariff_alt_text,omitempty"`
-	TariffAltURL       *string          `json:"tariff_alt_url,omitempty"`
-	MinPrice           *PriceLimit      `json:"min_price,omitempty"`
-	MaxPrice           *PriceLimit      `json:"max_price,omitempty"`
-	PreauthorizeAmount *decimal.Decimal `json:"preauthorize_amount,omitempty"`
-	TaxIncluded        TaxIncluded      `json:"tax_included" validate:"required"`
-	Elements           []TariffElement  `json:"elements" validate:"required,min=1"`
-	StartDateTime      *time.Time       `json:"start_date_time,omitempty"`
-	EndDateTime        *time.Time       `json:"end_date_time,omitempty"`
-	EnergyMix          *EnergyMix       `json:"energy_mix,omitempty"`
-	LastUpdated        time.Time        `json:"last_updated" validate:"required"`
+	CountryCode        string          `json:"country_code" validate:"required,len=2"`
+	PartyID            string          `json:"party_id" validate:"required,len=3"`
+	ID                 string          `json:"id" validate:"required,max=36"`
+	Currency           string          `json:"currency" validate:"required,len=3"`
+	Type               *TariffType     `json:"type,omitempty"`
+	TariffAltText      []DisplayText   `json:"tariff_alt_text,omitempty"`
+	TariffAltURL       *string         `json:"tariff_alt_url,omitempty"`
+	MinPrice           *PriceLimit     `json:"min_price,omitempty"`
+	MaxPrice           *PriceLimit     `json:"max_price,omitempty"`
+	PreauthorizeAmount *types.Number   `json:"preauthorize_amount,omitempty"`
+	TaxIncluded        TaxIncluded     `json:"tax_included" validate:"required"`
+	Elements           []TariffElement `json:"elements" validate:"required,min=1"`
+	StartDateTime      *time.Time      `json:"start_date_time,omitempty"`
+	EndDateTime        *time.Time      `json:"end_date_time,omitempty"`
+	EnergyMix          *EnergyMix      `json:"energy_mix,omitempty"`
+	LastUpdated        time.Time       `json:"last_updated" validate:"required"`
 }
 
 // TariffElement: A Tariff Element is a group of Price Components that share a set of restrictions under
@@ -49,8 +49,8 @@ type TariffElement struct {
 // PriceComponent: A Price Component describes how a certain amount of a certain dimension being consumed translates into an amount of money owed.
 type PriceComponent struct {
 	Type     TariffDimensionType `json:"type" validate:"required"`
-	Price    decimal.Decimal     `json:"price" validate:"required"`
-	VAT      *decimal.Decimal    `json:"vat,omitempty"`
+	Price    types.Number        `json:"price" validate:"required"`
+	VAT      *types.Number       `json:"vat,omitempty"`
 	StepSize int                 `json:"step_size" validate:"required"`
 }
 
@@ -63,12 +63,12 @@ type TariffRestrictions struct {
 	EndTime     *string                     `json:"end_time,omitempty"`
 	StartDate   *string                     `json:"start_date,omitempty"`
 	EndDate     *string                     `json:"end_date,omitempty"`
-	MinKwh      *decimal.Decimal            `json:"min_kwh,omitempty"`
-	MaxKwh      *decimal.Decimal            `json:"max_kwh,omitempty"`
-	MinCurrent  *decimal.Decimal            `json:"min_current,omitempty"`
-	MaxCurrent  *decimal.Decimal            `json:"max_current,omitempty"`
-	MinPower    *decimal.Decimal            `json:"min_power,omitempty"`
-	MaxPower    *decimal.Decimal            `json:"max_power,omitempty"`
+	MinKwh      *types.Number               `json:"min_kwh,omitempty"`
+	MaxKwh      *types.Number               `json:"max_kwh,omitempty"`
+	MinCurrent  *types.Number               `json:"min_current,omitempty"`
+	MaxCurrent  *types.Number               `json:"max_current,omitempty"`
+	MinPower    *types.Number               `json:"min_power,omitempty"`
+	MaxPower    *types.Number               `json:"max_power,omitempty"`
 	MinDuration *int                        `json:"min_duration,omitempty"`
 	MaxDuration *int                        `json:"max_duration,omitempty"`
 	DayOfWeek   []DayOfWeek                 `json:"day_of_week,omitempty"`
@@ -78,8 +78,8 @@ type TariffRestrictions struct {
 
 // PriceLimit: Price limit with before and after taxes values.
 type PriceLimit struct {
-	BeforeTaxes decimal.Decimal  `json:"before_taxes" validate:"required"`
-	AfterTaxes  *decimal.Decimal `json:"after_taxes,omitempty"`
+	BeforeTaxes types.Number  `json:"before_taxes" validate:"required"`
+	AfterTaxes  *types.Number `json:"after_taxes,omitempty"`
 }
 
 // TariffType: Type of tariff.

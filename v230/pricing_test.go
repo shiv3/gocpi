@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/shopspring/decimal"
+	"github.com/shiv3/gocpi/core/types"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -15,7 +15,7 @@ import (
 func ptrInt(i int) *int { return &i }
 
 func TestUnknownDimensionWarns(t *testing.T) {
-	d := decimal.RequireFromString
+	d := types.RequireNumber
 	start := time.Date(2026, 6, 24, 9, 0, 0, 0, time.UTC)
 	cdr := v230.CDR{
 		CountryCode:   "NL",
@@ -38,12 +38,12 @@ func TestUnknownDimensionWarns(t *testing.T) {
 	rep, err := v230.CalculateWithTariff(cdr, v230EnergyTariff(d, start), pricing.Options{CurrencyPrecision: ptrInt(2)})
 
 	require.NoError(t, err)
-	assert.True(t, rep.TotalEnergyCost.BeforeTaxes.Equal(d("3.00")), "got %s", rep.TotalEnergyCost.BeforeTaxes)
+	assert.True(t, rep.TotalEnergyCost.BeforeTaxes.Equal(d("3.00").Decimal), "got %s", rep.TotalEnergyCost.BeforeTaxes)
 	assert.True(t, hasWarningCode(rep.Warnings, pricing.WarnUnknownDimension), "warnings: %#v", rep.Warnings)
 }
 
 func TestKnownUnpricedDimensionNoWarn(t *testing.T) {
-	d := decimal.RequireFromString
+	d := types.RequireNumber
 	start := time.Date(2026, 6, 24, 9, 0, 0, 0, time.UTC)
 	cdr := v230.CDR{
 		CountryCode:   "NL",
@@ -66,12 +66,12 @@ func TestKnownUnpricedDimensionNoWarn(t *testing.T) {
 	rep, err := v230.CalculateWithTariff(cdr, v230EnergyTariff(d, start), pricing.Options{CurrencyPrecision: ptrInt(2)})
 
 	require.NoError(t, err)
-	assert.True(t, rep.TotalEnergyCost.BeforeTaxes.Equal(d("3.00")), "got %s", rep.TotalEnergyCost.BeforeTaxes)
+	assert.True(t, rep.TotalEnergyCost.BeforeTaxes.Equal(d("3.00").Decimal), "got %s", rep.TotalEnergyCost.BeforeTaxes)
 	assert.False(t, hasWarningCode(rep.Warnings, pricing.WarnUnknownDimension), "warnings: %#v", rep.Warnings)
 }
 
 func TestCalculateTaxIncludedYes(t *testing.T) {
-	d := decimal.RequireFromString
+	d := types.RequireNumber
 	utc := time.UTC
 	start := time.Date(2026, 6, 24, 9, 0, 0, 0, utc)
 	vat := d("20")
@@ -104,11 +104,11 @@ func TestCalculateTaxIncludedYes(t *testing.T) {
 
 	rep, err := v230.CalculateWithTariff(cdr, tariff, pricing.Options{CurrencyPrecision: ptrInt(2)})
 	require.NoError(t, err)
-	assert.True(t, rep.TotalEnergyCost.BeforeTaxes.Equal(d("3.00")), "before-tax, got %s", rep.TotalEnergyCost.BeforeTaxes)
+	assert.True(t, rep.TotalEnergyCost.BeforeTaxes.Equal(d("3.00").Decimal), "before-tax, got %s", rep.TotalEnergyCost.BeforeTaxes)
 }
 
 func TestFromCDRTaxIncludedNoKeepsPriceAndAttachesVAT(t *testing.T) {
-	d := decimal.RequireFromString
+	d := types.RequireNumber
 	start := time.Date(2026, 6, 24, 9, 0, 0, 0, time.UTC)
 	vat := d("20")
 	price := d("0.36")
@@ -125,14 +125,14 @@ func TestFromCDRTaxIncludedNoKeepsPriceAndAttachesVAT(t *testing.T) {
 	require.NotNil(t, in.Periods[0].TariffIndex)
 	assert.Equal(t, 0, *in.Periods[0].TariffIndex)
 	component := in.Tariffs[0].Elements[0].Components[0]
-	assert.True(t, component.Price.Equal(price), "got %s", component.Price)
+	assert.True(t, component.Price.Equal(price.Decimal), "got %s", component.Price)
 	require.Len(t, component.Taxes, 1)
 	require.NotNil(t, component.Taxes[0].Percent)
-	assert.True(t, component.Taxes[0].Percent.Equal(vat), "got %s", component.Taxes[0].Percent)
+	assert.True(t, component.Taxes[0].Percent.Equal(vat.Decimal), "got %s", component.Taxes[0].Percent)
 }
 
 func TestFromCDRTaxIncludedNAKeepsPriceWithoutTaxes(t *testing.T) {
-	d := decimal.RequireFromString
+	d := types.RequireNumber
 	start := time.Date(2026, 6, 24, 9, 0, 0, 0, time.UTC)
 	vat := d("20")
 	price := d("0.36")
@@ -148,12 +148,12 @@ func TestFromCDRTaxIncludedNAKeepsPriceWithoutTaxes(t *testing.T) {
 	require.NotNil(t, in.Periods[0].TariffIndex)
 	assert.Equal(t, 0, *in.Periods[0].TariffIndex)
 	component := in.Tariffs[0].Elements[0].Components[0]
-	assert.True(t, component.Price.Equal(price), "got %s", component.Price)
+	assert.True(t, component.Price.Equal(price.Decimal), "got %s", component.Price)
 	assert.Nil(t, component.Taxes)
 }
 
 func TestFromCDRBookingUnsupported(t *testing.T) {
-	d := decimal.RequireFromString
+	d := types.RequireNumber
 	start := time.Date(2026, 6, 24, 9, 0, 0, 0, time.UTC)
 	booking := v230.BookingRestrictionTypeBooking
 	tariff := v230.Tariff{
@@ -194,7 +194,7 @@ func TestFromCDRBookingUnsupported(t *testing.T) {
 	assert.Contains(t, in.Tariffs[0].Elements[0].Restrictions.Unsupported, "booking")
 }
 
-func v230EnergyTariff(d func(string) decimal.Decimal, start time.Time) v230.Tariff {
+func v230EnergyTariff(d func(string) types.Number, start time.Time) v230.Tariff {
 	return v230.Tariff{
 		ID:          "energy-tariff",
 		Currency:    "EUR",
@@ -208,7 +208,7 @@ func v230EnergyTariff(d func(string) decimal.Decimal, start time.Time) v230.Tari
 	}
 }
 
-func v230TaxTariff(taxIncluded v230.TaxIncluded, price decimal.Decimal, vat *decimal.Decimal, start time.Time) v230.Tariff {
+func v230TaxTariff(taxIncluded v230.TaxIncluded, price types.Number, vat *types.Number, start time.Time) v230.Tariff {
 	return v230.Tariff{
 		ID:          "tax-tariff",
 		Currency:    "EUR",
@@ -231,7 +231,7 @@ func hasWarningCode(warnings []pricing.Warning, code pricing.WarningCode) bool {
 	return false
 }
 
-func v230TaxCDR(d func(string) decimal.Decimal, start time.Time) v230.CDR {
+func v230TaxCDR(d func(string) types.Number, start time.Time) v230.CDR {
 	return v230.CDR{
 		CountryCode:   "NL",
 		Currency:      "EUR",

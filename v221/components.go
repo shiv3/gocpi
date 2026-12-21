@@ -3,7 +3,7 @@
 package v221
 
 import (
-	"github.com/shopspring/decimal"
+	"github.com/shiv3/gocpi/core/types"
 )
 
 // BusinessDetails: Business details of an operator, suboperator, or owner.
@@ -46,6 +46,6 @@ const (
 
 // Price: Price information with and without VAT.
 type Price struct {
-	ExclVAT decimal.Decimal  `json:"excl_vat" validate:"required"`
-	InclVAT *decimal.Decimal `json:"incl_vat,omitempty"`
+	ExclVAT types.Number  `json:"excl_vat" validate:"required"`
+	InclVAT *types.Number `json:"incl_vat,omitempty"`
 }

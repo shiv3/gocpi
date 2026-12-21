@@ -3,7 +3,7 @@
 package v211
 
 import (
-	"github.com/shopspring/decimal"
+	"github.com/shiv3/gocpi/core/types"
 	"time"
 )
 
@@ -336,13 +336,13 @@ type EnergyMix struct {
 // EnergySource: Breakdown of energy from a specific source.
 type EnergySource struct {
 	Source     EnergySourceCategory `json:"source" validate:"required"`
-	Percentage decimal.Decimal      `json:"percentage" validate:"required"`
+	Percentage types.Number         `json:"percentage" validate:"required"`
 }
 
 // EnvironmentalImpact: Amount of environmental waste produced.
 type EnvironmentalImpact struct {
 	Category EnvironmentalImpactCategory `json:"category" validate:"required"`
-	Amount   decimal.Decimal             `json:"amount" validate:"required"`
+	Amount   types.Number                `json:"amount" validate:"required"`
 }
 
 // EnergySourceCategory: Categories of energy sources.

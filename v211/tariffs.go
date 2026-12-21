@@ -3,7 +3,7 @@
 package v211
 
 import (
-	"github.com/shopspring/decimal"
+	"github.com/shiv3/gocpi/core/types"
 	"time"
 )
 
@@ -34,8 +34,8 @@ type TariffElement struct {
 // PriceComponent: Describes how a specific dimension (energy, time, flat, parking) is priced.
 type PriceComponent struct {
 	Type     TariffDimensionType `json:"type" validate:"required"`
-	Price    decimal.Decimal     `json:"price" validate:"required"`
-	VAT      *decimal.Decimal    `json:"vat,omitempty"`
+	Price    types.Number        `json:"price" validate:"required"`
+	VAT      *types.Number       `json:"vat,omitempty"`
 	StepSize int                 `json:"step_size" validate:"required"`
 }
 
@@ -45,12 +45,12 @@ type TariffRestrictions struct {
 	EndTime     *string                     `json:"end_time,omitempty" validate:"omitempty,max=5"`
 	StartDate   *string                     `json:"start_date,omitempty" validate:"omitempty,max=10"`
 	EndDate     *string                     `json:"end_date,omitempty" validate:"omitempty,max=10"`
-	MinKwh      *decimal.Decimal            `json:"min_kwh,omitempty"`
-	MaxKwh      *decimal.Decimal            `json:"max_kwh,omitempty"`
-	MinCurrent  *decimal.Decimal            `json:"min_current,omitempty"`
-	MaxCurrent  *decimal.Decimal            `json:"max_current,omitempty"`
-	MinPower    *decimal.Decimal            `json:"min_power,omitempty"`
-	MaxPower    *decimal.Decimal            `json:"max_power,omitempty"`
+	MinKwh      *types.Number               `json:"min_kwh,omitempty"`
+	MaxKwh      *types.Number               `json:"max_kwh,omitempty"`
+	MinCurrent  *types.Number               `json:"min_current,omitempty"`
+	MaxCurrent  *types.Number               `json:"max_current,omitempty"`
+	MinPower    *types.Number               `json:"min_power,omitempty"`
+	MaxPower    *types.Number               `json:"max_power,omitempty"`
 	MinDuration *int                        `json:"min_duration,omitempty"`
 	MaxDuration *int                        `json:"max_duration,omitempty"`
 	DayOfWeek   []DayOfWeek                 `json:"day_of_week,omitempty"`

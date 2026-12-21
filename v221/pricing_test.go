@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/shopspring/decimal"
+	"github.com/shiv3/gocpi/core/types"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -14,7 +14,7 @@ import (
 
 func ptrInt(i int) *int { return &i }
 
-func v221Tariff(d func(string) decimal.Decimal, start time.Time) v221.Tariff {
+func v221Tariff(d func(string) types.Number, start time.Time) v221.Tariff {
 	return v221.Tariff{
 		ID:       "tariff-1",
 		Currency: "EUR",
@@ -28,7 +28,7 @@ func v221Tariff(d func(string) decimal.Decimal, start time.Time) v221.Tariff {
 }
 
 func TestCalculateEndToEnd(t *testing.T) {
-	d := decimal.RequireFromString
+	d := types.RequireNumber
 	utc := time.UTC
 	start := time.Date(2026, 6, 24, 9, 0, 0, 0, utc)
 	cdr := v221.CDR{
@@ -50,11 +50,11 @@ func TestCalculateEndToEnd(t *testing.T) {
 
 	rep, err := v221.CalculateWithTariff(cdr, v221Tariff(d, start), pricing.Options{CurrencyPrecision: ptrInt(2)})
 	require.NoError(t, err)
-	assert.True(t, rep.TotalEnergyCost.BeforeTaxes.Equal(d("3.00")), "got %s", rep.TotalEnergyCost.BeforeTaxes)
+	assert.True(t, rep.TotalEnergyCost.BeforeTaxes.Equal(d("3.00").Decimal), "got %s", rep.TotalEnergyCost.BeforeTaxes)
 }
 
 func TestUnknownDimensionWarns(t *testing.T) {
-	d := decimal.RequireFromString
+	d := types.RequireNumber
 	start := time.Date(2026, 6, 24, 9, 0, 0, 0, time.UTC)
 	cdr := v221.CDR{
 		CountryCode:   "NL",
@@ -77,12 +77,12 @@ func TestUnknownDimensionWarns(t *testing.T) {
 	rep, err := v221.CalculateWithTariff(cdr, v221Tariff(d, start), pricing.Options{CurrencyPrecision: ptrInt(2)})
 
 	require.NoError(t, err)
-	assert.True(t, rep.TotalEnergyCost.BeforeTaxes.Equal(d("3.00")), "got %s", rep.TotalEnergyCost.BeforeTaxes)
+	assert.True(t, rep.TotalEnergyCost.BeforeTaxes.Equal(d("3.00").Decimal), "got %s", rep.TotalEnergyCost.BeforeTaxes)
 	assert.True(t, hasWarningCode(rep.Warnings, pricing.WarnUnknownDimension), "warnings: %#v", rep.Warnings)
 }
 
 func TestKnownUnpricedDimensionNoWarn(t *testing.T) {
-	d := decimal.RequireFromString
+	d := types.RequireNumber
 	start := time.Date(2026, 6, 24, 9, 0, 0, 0, time.UTC)
 	cdr := v221.CDR{
 		CountryCode:   "NL",
@@ -105,12 +105,12 @@ func TestKnownUnpricedDimensionNoWarn(t *testing.T) {
 	rep, err := v221.CalculateWithTariff(cdr, v221Tariff(d, start), pricing.Options{CurrencyPrecision: ptrInt(2)})
 
 	require.NoError(t, err)
-	assert.True(t, rep.TotalEnergyCost.BeforeTaxes.Equal(d("3.00")), "got %s", rep.TotalEnergyCost.BeforeTaxes)
+	assert.True(t, rep.TotalEnergyCost.BeforeTaxes.Equal(d("3.00").Decimal), "got %s", rep.TotalEnergyCost.BeforeTaxes)
 	assert.False(t, hasWarningCode(rep.Warnings, pricing.WarnUnknownDimension), "warnings: %#v", rep.Warnings)
 }
 
 func TestFromCDREmbeddedTotalsMapped(t *testing.T) {
-	d := decimal.RequireFromString
+	d := types.RequireNumber
 	utc := time.UTC
 	start := time.Date(2026, 6, 24, 9, 0, 0, 0, utc)
 	cdr := v221.CDR{
@@ -138,13 +138,13 @@ func TestFromCDREmbeddedTotalsMapped(t *testing.T) {
 	require.NotNil(t, in.Periods[0].TariffIndex)
 	assert.Equal(t, 0, *in.Periods[0].TariffIndex)
 	require.NotNil(t, in.Embedded.TotalCost)
-	assert.True(t, in.Embedded.TotalCost.BeforeTaxes.Equal(d("3.00")))
+	assert.True(t, in.Embedded.TotalCost.BeforeTaxes.Equal(d("3.00").Decimal))
 	require.NotNil(t, in.Embedded.TotalEnergy)
-	assert.True(t, in.Embedded.TotalEnergy.Equal(d("10")))
+	assert.True(t, in.Embedded.TotalEnergy.Equal(d("10").Decimal))
 }
 
 func TestFromCDROverridesPerPeriodTariffID(t *testing.T) {
-	d := decimal.RequireFromString
+	d := types.RequireNumber
 	utc := time.UTC
 	start := time.Date(2026, 6, 24, 9, 0, 0, 0, utc)
 	a, b := "tariff-a", "tariff-b"
@@ -176,7 +176,7 @@ func TestFromCDROverridesPerPeriodTariffID(t *testing.T) {
 }
 
 func TestFromCDRRejectsDuplicateDimensionsInChargingPeriod(t *testing.T) {
-	d := decimal.RequireFromString
+	d := types.RequireNumber
 	utc := time.UTC
 	start := time.Date(2026, 6, 24, 9, 0, 0, 0, utc)
 	cdr := v221.CDR{
@@ -206,7 +206,7 @@ func TestFromCDRRejectsDuplicateDimensionsInChargingPeriod(t *testing.T) {
 }
 
 func TestReservationElementExcludedFromNormalSession(t *testing.T) {
-	d := decimal.RequireFromString
+	d := types.RequireNumber
 	start := time.Date(2026, 6, 24, 9, 0, 0, 0, time.UTC)
 	reservation := v221.ReservationRestrictionTypeReservation
 	tariff := v221.Tariff{
@@ -245,7 +245,7 @@ func TestReservationElementExcludedFromNormalSession(t *testing.T) {
 
 	rep, err := v221.CalculateWithTariff(cdr, tariff, pricing.Options{CurrencyPrecision: ptrInt(2)})
 	require.NoError(t, err)
-	assert.True(t, rep.TotalEnergyCost.BeforeTaxes.Equal(d("3.00")), "got %s", rep.TotalEnergyCost.BeforeTaxes)
+	assert.True(t, rep.TotalEnergyCost.BeforeTaxes.Equal(d("3.00").Decimal), "got %s", rep.TotalEnergyCost.BeforeTaxes)
 }
 
 func hasWarningCode(warnings []pricing.Warning, code pricing.WarningCode) bool {

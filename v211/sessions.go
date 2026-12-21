@@ -3,7 +3,7 @@
 package v211
 
 import (
-	"github.com/shopspring/decimal"
+	"github.com/shiv3/gocpi/core/types"
 	"time"
 )
 
@@ -14,7 +14,7 @@ type Session struct {
 	ID                     string           `json:"id" validate:"required,max=36"`
 	StartDateTime          time.Time        `json:"start_date_time" validate:"required"`
 	EndDateTime            *time.Time       `json:"end_date_time,omitempty"`
-	Kwh                    decimal.Decimal  `json:"kwh" validate:"required"`
+	Kwh                    types.Number     `json:"kwh" validate:"required"`
 	CDRToken               CdrToken         `json:"cdr_token" validate:"required"`
 	AuthMethod             AuthMethod       `json:"auth_method" validate:"required"`
 	AuthorizationReference *string          `json:"authorization_reference,omitempty" validate:"omitempty,max=36"`
@@ -32,7 +32,7 @@ type Session struct {
 // SessionPatch: Partial Session object for PATCH. MUST contain last_updated.
 type SessionPatch struct {
 	EndDateTime            *time.Time       `json:"end_date_time,omitempty"`
-	Kwh                    *decimal.Decimal `json:"kwh,omitempty"`
+	Kwh                    *types.Number    `json:"kwh,omitempty"`
 	CDRToken               *CdrToken        `json:"cdr_token,omitempty"`
 	AuthMethod             *AuthMethod      `json:"auth_method,omitempty"`
 	AuthorizationReference *string          `json:"authorization_reference,omitempty" validate:"omitempty,max=36"`

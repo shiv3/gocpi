@@ -3,7 +3,7 @@
 package v230
 
 import (
-	"github.com/shopspring/decimal"
+	"github.com/shiv3/gocpi/core/types"
 	"time"
 )
 
@@ -53,11 +53,11 @@ type Calendar struct {
 
 // Timeslot: A time period with start and end, optionally with power and energy details.
 type Timeslot struct {
-	StartDateTime      time.Time        `json:"start_date_time" validate:"required"`
-	EndDateTime        time.Time        `json:"end_date_time" validate:"required"`
-	MinPower           *decimal.Decimal `json:"min_power,omitempty"`
-	MaxPower           *decimal.Decimal `json:"max_power,omitempty"`
-	GreenEnergySupport *bool            `json:"green_energy_support,omitempty"`
+	StartDateTime      time.Time     `json:"start_date_time" validate:"required"`
+	EndDateTime        time.Time     `json:"end_date_time" validate:"required"`
+	MinPower           *types.Number `json:"min_power,omitempty"`
+	MaxPower           *types.Number `json:"max_power,omitempty"`
+	GreenEnergySupport *bool         `json:"green_energy_support,omitempty"`
 }
 
 // Period: A period defined by start and end DateTime.
@@ -99,12 +99,12 @@ type BookingOption struct {
 	ConnectorFormat       []ConnectorFormat `json:"connector_format,omitempty"`
 	ConnectorTypes        []ConnectorType   `json:"connector_types,omitempty"`
 	PowerTypes            []PowerType       `json:"power_types,omitempty"`
-	MaxVehicleWeight      *decimal.Decimal  `json:"max_vehicle_weight,omitempty"`
-	MaxVehicleHeight      *decimal.Decimal  `json:"max_vehicle_height,omitempty"`
-	MaxVehicleLength      *decimal.Decimal  `json:"max_vehicle_length,omitempty"`
-	MaxVehicleWidth       *decimal.Decimal  `json:"max_vehicle_width,omitempty"`
-	MinParkingSpaceLength *decimal.Decimal  `json:"min_parking_space_length,omitempty"`
-	MinParkingSpaceWidth  *decimal.Decimal  `json:"min_parking_space_width,omitempty"`
+	MaxVehicleWeight      *types.Number     `json:"max_vehicle_weight,omitempty"`
+	MaxVehicleHeight      *types.Number     `json:"max_vehicle_height,omitempty"`
+	MaxVehicleLength      *types.Number     `json:"max_vehicle_length,omitempty"`
+	MaxVehicleWidth       *types.Number     `json:"max_vehicle_width,omitempty"`
+	MinParkingSpaceLength *types.Number     `json:"min_parking_space_length,omitempty"`
+	MinParkingSpaceWidth  *types.Number     `json:"min_parking_space_width,omitempty"`
 	DangerousGoodsAllowed *bool             `json:"dangerous_goods_allowed,omitempty"`
 	DriveThrough          *bool             `json:"drive_through,omitempty"`
 	RefrigerationOutlet   *bool             `json:"refrigeration_outlet,omitempty"`
@@ -121,23 +121,23 @@ type BookingToken struct {
 
 // BookingTerms: Terms and conditions for the booking.
 type BookingTerms struct {
-	RfidAuthRequired           *bool            `json:"rfid_auth_required,omitempty"`
-	TokenGroupsSupported       *bool            `json:"token_groups_supported,omitempty"`
-	RemoteAuthSupported        *bool            `json:"remote_auth_supported,omitempty"`
-	SupportedAccessMethods     []AccessMethod   `json:"supported_access_methods" validate:"required,min=1"`
-	ChangeUntilMinutes         decimal.Decimal  `json:"change_until_minutes" validate:"required"`
-	CancelUntilMinutes         decimal.Decimal  `json:"cancel_until_minutes" validate:"required"`
-	ChangeNotAllowed           *bool            `json:"change_not_allowed,omitempty"`
-	EarlyStartAllowed          *bool            `json:"early_start_allowed,omitempty"`
-	EarlyStartTime             *decimal.Decimal `json:"early_start_time,omitempty"`
-	NoshowTimeout              *decimal.Decimal `json:"noshow_timeout,omitempty"`
-	NoshowFee                  *bool            `json:"noshow_fee,omitempty"`
-	LateStopAllowed            *bool            `json:"late_stop_allowed,omitempty"`
-	LateStopTime               *decimal.Decimal `json:"late_stop_time,omitempty"`
-	OverlappingBookingsAllowed *bool            `json:"overlapping_bookings_allowed,omitempty"`
-	MinBookingDuration         *decimal.Decimal `json:"min_booking_duration,omitempty"`
-	MaxBookingDuration         *decimal.Decimal `json:"max_booking_duration,omitempty"`
-	BookingTerms               *string          `json:"booking_terms,omitempty"`
+	RfidAuthRequired           *bool          `json:"rfid_auth_required,omitempty"`
+	TokenGroupsSupported       *bool          `json:"token_groups_supported,omitempty"`
+	RemoteAuthSupported        *bool          `json:"remote_auth_supported,omitempty"`
+	SupportedAccessMethods     []AccessMethod `json:"supported_access_methods" validate:"required,min=1"`
+	ChangeUntilMinutes         types.Number   `json:"change_until_minutes" validate:"required"`
+	CancelUntilMinutes         types.Number   `json:"cancel_until_minutes" validate:"required"`
+	ChangeNotAllowed           *bool          `json:"change_not_allowed,omitempty"`
+	EarlyStartAllowed          *bool          `json:"early_start_allowed,omitempty"`
+	EarlyStartTime             *types.Number  `json:"early_start_time,omitempty"`
+	NoshowTimeout              *types.Number  `json:"noshow_timeout,omitempty"`
+	NoshowFee                  *bool          `json:"noshow_fee,omitempty"`
+	LateStopAllowed            *bool          `json:"late_stop_allowed,omitempty"`
+	LateStopTime               *types.Number  `json:"late_stop_time,omitempty"`
+	OverlappingBookingsAllowed *bool          `json:"overlapping_bookings_allowed,omitempty"`
+	MinBookingDuration         *types.Number  `json:"min_booking_duration,omitempty"`
+	MaxBookingDuration         *types.Number  `json:"max_booking_duration,omitempty"`
+	BookingTerms               *string        `json:"booking_terms,omitempty"`
 }
 
 // AccessInformation: Information on how to access the booked resource.
@@ -180,8 +180,8 @@ const (
 
 // Policy: Booking policy for a location.
 type Policy struct {
-	ReservationRequired bool             `json:"reservation_required"`
-	AdHoc               *decimal.Decimal `json:"ad_hoc,omitempty"`
+	ReservationRequired bool          `json:"reservation_required"`
+	AdHoc               *types.Number `json:"ad_hoc,omitempty"`
 }
 
 // ReservationStatus: Status of the reservation/booking.

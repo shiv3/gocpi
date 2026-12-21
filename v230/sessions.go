@@ -3,7 +3,7 @@
 package v230
 
 import (
-	"github.com/shopspring/decimal"
+	"github.com/shiv3/gocpi/core/types"
 	"time"
 )
 
@@ -18,7 +18,7 @@ type Session struct {
 	ID                     string           `json:"id" validate:"required,max=36"`
 	StartDateTime          time.Time        `json:"start_date_time" validate:"required"`
 	EndDateTime            *time.Time       `json:"end_date_time,omitempty"`
-	Kwh                    decimal.Decimal  `json:"kwh" validate:"required"`
+	Kwh                    types.Number     `json:"kwh" validate:"required"`
 	CDRToken               CdrToken         `json:"cdr_token" validate:"required"`
 	AuthMethod             AuthMethod       `json:"auth_method" validate:"required"`
 	AuthorizationReference *string          `json:"authorization_reference,omitempty" validate:"omitempty,max=36"`
@@ -42,7 +42,7 @@ type Session struct {
 type SessionPatch struct {
 	StartDateTime          *time.Time       `json:"start_date_time,omitempty"`
 	EndDateTime            *time.Time       `json:"end_date_time,omitempty"`
-	Kwh                    *decimal.Decimal `json:"kwh,omitempty"`
+	Kwh                    *types.Number    `json:"kwh,omitempty"`
 	CDRToken               *CdrToken        `json:"cdr_token,omitempty"`
 	AuthMethod             *AuthMethod      `json:"auth_method,omitempty"`
 	AuthorizationReference *string          `json:"authorization_reference,omitempty" validate:"omitempty,max=36"`
@@ -59,10 +59,10 @@ type SessionPatch struct {
 
 // ChargingPreferences: Contains the charging preferences of an EV driver.
 type ChargingPreferences struct {
-	ProfileType      ProfileType      `json:"profile_type" validate:"required"`
-	DepartureTime    *time.Time       `json:"departure_time,omitempty"`
-	EnergyNeed       *decimal.Decimal `json:"energy_need,omitempty"`
-	DischargeAllowed *bool            `json:"discharge_allowed,omitempty"`
+	ProfileType      ProfileType   `json:"profile_type" validate:"required"`
+	DepartureTime    *time.Time    `json:"departure_time,omitempty"`
+	EnergyNeed       *types.Number `json:"energy_need,omitempty"`
+	DischargeAllowed *bool         `json:"discharge_allowed,omitempty"`
 }
 
 // SessionStatus: Defines the state of a session.

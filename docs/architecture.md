@@ -39,7 +39,11 @@ handshake/       Versions + Credentials registration (role-agnostic)
 interfaces (sender/receiver), and the role→module mapping. From this it emits:
 
 1. **types** — Go structs + enums with `json` and `validate` tags, mapping
-   `$ref`s to Go types and OpenAPI scalars (`number`→decimal, `date-time`→time).
+   `$ref`s to Go types and OpenAPI scalars (`number`→`types.Number`,
+   `date-time`→`time.Time`). `types.Number` (package `core/types`) wraps
+   `decimal.Decimal` and always marshals as an unquoted JSON number, as OCPI
+   requires; it accepts numbers and quoted numbers on input. Use
+   `types.NewNumber` / `types.RequireNumber` to construct values.
 2. **clients + server handlers** — from each module's interface YAML: typed
    client methods (path params, pagination, request/response bodies) and a
    handler interface + `RegisterXxx` route wiring.
