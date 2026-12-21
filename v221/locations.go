@@ -3,7 +3,7 @@
 package v221
 
 import (
-	"github.com/shopspring/decimal"
+	"github.com/shiv3/gocpi/core/types"
 	"time"
 )
 
@@ -193,13 +193,13 @@ type EnergyMix struct {
 // EnergySource: Key-value pairs (enum + percentage) of energy sources. All given values of all categories should add up to 100 percent.
 type EnergySource struct {
 	Source     EnergySourceCategory `json:"source" validate:"required"`
-	Percentage decimal.Decimal      `json:"percentage" validate:"required"`
+	Percentage types.Number         `json:"percentage" validate:"required"`
 }
 
 // EnvironmentalImpact: Amount of waste produced/emitted per kWh.
 type EnvironmentalImpact struct {
 	Category EnvironmentalImpactCategory `json:"category" validate:"required"`
-	Amount   decimal.Decimal             `json:"amount" validate:"required"`
+	Amount   types.Number                `json:"amount" validate:"required"`
 }
 
 // StatusSchedule: This type is used to schedule status periods in the future. The eMSP can provide this information to the EV user for trip planning purposes. A period MAY have no end.

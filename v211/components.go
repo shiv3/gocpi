@@ -3,7 +3,7 @@
 package v211
 
 import (
-	"github.com/shopspring/decimal"
+	"github.com/shiv3/gocpi/core/types"
 )
 
 // DisplayText: Multi-language text with a language code.
@@ -14,8 +14,8 @@ type DisplayText struct {
 
 // Price: Price with VAT information.
 type Price struct {
-	ExclVAT decimal.Decimal  `json:"excl_vat" validate:"required"`
-	InclVAT *decimal.Decimal `json:"incl_vat,omitempty"`
+	ExclVAT types.Number  `json:"excl_vat" validate:"required"`
+	InclVAT *types.Number `json:"incl_vat,omitempty"`
 }
 
 // BusinessDetails: Details of an operator, owner, or suboperator.

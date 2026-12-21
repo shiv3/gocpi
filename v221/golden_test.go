@@ -73,7 +73,7 @@ func TestGoldenV221(t *testing.T) {
 				return
 			}
 
-			if !expectedIncl.Equal(cdr.TotalCost.ExclVAT) {
+			if !expectedIncl.Equal(cdr.TotalCost.ExclVAT.Decimal) {
 				t.Fatalf("embedded incl_vat=%s differs from excl_vat=%s, but computed after-tax is not derivable", expectedIncl.String(), cdr.TotalCost.ExclVAT.String())
 			}
 			t.Logf("embedded incl_vat=%s equals excl_vat, computed after-tax is not derivable", expectedIncl.String())

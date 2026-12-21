@@ -3,7 +3,7 @@
 package v221
 
 import (
-	"github.com/shopspring/decimal"
+	"github.com/shiv3/gocpi/core/types"
 	"time"
 )
 
@@ -30,11 +30,11 @@ type CDR struct {
 	SignedData               *SignedData      `json:"signed_data,omitempty"`
 	TotalCost                Price            `json:"total_cost" validate:"required"`
 	TotalFixedCost           *Price           `json:"total_fixed_cost,omitempty"`
-	TotalEnergy              decimal.Decimal  `json:"total_energy" validate:"required"`
+	TotalEnergy              types.Number     `json:"total_energy" validate:"required"`
 	TotalEnergyCost          *Price           `json:"total_energy_cost,omitempty"`
-	TotalTime                decimal.Decimal  `json:"total_time" validate:"required"`
+	TotalTime                types.Number     `json:"total_time" validate:"required"`
 	TotalTimeCost            *Price           `json:"total_time_cost,omitempty"`
-	TotalParkingTime         *decimal.Decimal `json:"total_parking_time,omitempty"`
+	TotalParkingTime         *types.Number    `json:"total_parking_time,omitempty"`
 	TotalParkingCost         *Price           `json:"total_parking_cost,omitempty"`
 	TotalReservationCost     *Price           `json:"total_reservation_cost,omitempty"`
 	Remark                   *string          `json:"remark,omitempty" validate:"omitempty,max=255"`
@@ -85,7 +85,7 @@ type ChargingPeriod struct {
 // CdrDimension: A dimension value for a charging period.
 type CdrDimension struct {
 	Type   CdrDimensionType `json:"type" validate:"required"`
-	Volume decimal.Decimal  `json:"volume" validate:"required"`
+	Volume types.Number     `json:"volume" validate:"required"`
 }
 
 // SignedData: This class contains all the information of the signed data. Which encoding method is used,

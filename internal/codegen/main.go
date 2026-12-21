@@ -208,9 +208,9 @@ func decodeSchema(n *yaml.Node) *jsonSchema {
 // ---- generation ----
 
 type generator struct {
-	pkg         string
-	needTime    bool
-	needDecimal bool
+	pkg        string
+	needTime   bool
+	needNumber bool
 }
 
 func (g *generator) genTypes(doc *schemaDoc) []byte {
@@ -239,8 +239,8 @@ func (g *generator) genTypes(doc *schemaDoc) []byte {
 	if g.needTime {
 		imps = append(imps, "time")
 	}
-	if g.needDecimal {
-		imps = append(imps, "github.com/shopspring/decimal")
+	if g.needNumber {
+		imps = append(imps, "github.com/shiv3/gocpi/core/types")
 	}
 	sort.Strings(imps)
 	if len(imps) > 0 {
@@ -306,8 +306,8 @@ func (g *generator) goType(s *jsonSchema) string {
 	case "integer":
 		return "int"
 	case "number":
-		g.needDecimal = true
-		return "decimal.Decimal"
+		g.needNumber = true
+		return "types.Number"
 	case "boolean":
 		return "bool"
 	case "array":

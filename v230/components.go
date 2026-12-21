@@ -3,7 +3,7 @@
 package v230
 
 import (
-	"github.com/shopspring/decimal"
+	"github.com/shiv3/gocpi/core/types"
 )
 
 // BusinessDetails: Business details of an operator, suboperator, or owner.
@@ -46,14 +46,14 @@ const (
 
 // Price: Price information with tax details.
 type Price struct {
-	BeforeTaxes decimal.Decimal `json:"before_taxes" validate:"required"`
-	Taxes       []TaxAmount     `json:"taxes,omitempty"`
+	BeforeTaxes types.Number `json:"before_taxes" validate:"required"`
+	Taxes       []TaxAmount  `json:"taxes,omitempty"`
 }
 
 // TaxAmount: Tax information for a price component.
 type TaxAmount struct {
-	Name          string           `json:"name" validate:"required"`
-	AccountNumber *string          `json:"account_number,omitempty"`
-	Percentage    *decimal.Decimal `json:"percentage,omitempty"`
-	Amount        decimal.Decimal  `json:"amount" validate:"required"`
+	Name          string        `json:"name" validate:"required"`
+	AccountNumber *string       `json:"account_number,omitempty"`
+	Percentage    *types.Number `json:"percentage,omitempty"`
+	Amount        types.Number  `json:"amount" validate:"required"`
 }

@@ -4,14 +4,14 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/shopspring/decimal"
+	"github.com/shiv3/gocpi/core/types"
 
 	pricing "github.com/shiv3/gocpi/core/pricing"
 	"github.com/shiv3/gocpi/v221"
 )
 
 func Example_calculate() {
-	d := decimal.RequireFromString
+	d := types.RequireNumber
 	start := time.Date(2026, 6, 24, 9, 0, 0, 0, time.UTC)
 	currencyPrecision := 2
 
