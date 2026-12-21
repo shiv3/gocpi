@@ -120,7 +120,8 @@ func (c *Client) Do(ctx context.Context, method, rawURL string, body any) (*http
 		resp, err := c.doer.Do(req)
 		if err != nil {
 			lastErr = err
-			if ctx.Err() != nil || !(unsafe || idempotentMethod(method) || neverSent(err)) {
+			retryable := unsafe || idempotentMethod(method) || neverSent(err)
+			if ctx.Err() != nil || !retryable {
 				return nil, err
 			}
 			continue

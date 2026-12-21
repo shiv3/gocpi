@@ -36,7 +36,7 @@ func TestRetryPostServerErrorNotRetried(t *testing.T) {
 	srv, n := countingServer(t, 502, 200)
 	resp, err := retryClient().Do(context.Background(), http.MethodPost, srv.URL, map[string]string{"a": "b"})
 	require.NoError(t, err)
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	require.Equal(t, 502, resp.StatusCode)
 	require.EqualValues(t, 1, atomic.LoadInt32(n))
 }
@@ -60,7 +60,7 @@ func TestRetryPostTooManyRequestsRetried(t *testing.T) {
 	srv, n := countingServer(t, 429, 200)
 	resp, err := retryClient().Do(context.Background(), http.MethodPost, srv.URL, nil)
 	require.NoError(t, err)
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	require.Equal(t, 200, resp.StatusCode)
 	require.EqualValues(t, 2, atomic.LoadInt32(n))
 }
