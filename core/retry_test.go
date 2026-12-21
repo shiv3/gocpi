@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -110,14 +111,68 @@ func TestRetryPatchNotRetried(t *testing.T) {
 	require.EqualValues(t, 1, atomic.LoadInt32(n))
 }
 
-func TestRetryPostUnsafeOptIn(t *testing.T) {
-	srv, n := countingServer(t, 502, 200)
-	ctx := core.ContextWithUnsafeRetry(context.Background())
+// keyServer replies with the given statuses in order (last repeats) and records
+// the Idempotency-Key header of every request.
+func keyServer(t *testing.T, statuses ...int) (*httptest.Server, func() []string) {
+	var mu sync.Mutex
+	var keys []string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		i := len(keys)
+		keys = append(keys, r.Header.Get("Idempotency-Key"))
+		mu.Unlock()
+		if i >= len(statuses) {
+			i = len(statuses) - 1
+		}
+		w.WriteHeader(statuses[i])
+	}))
+	t.Cleanup(srv.Close)
+	return srv, func() []string {
+		mu.Lock()
+		defer mu.Unlock()
+		return append([]string(nil), keys...)
+	}
+}
+
+func TestRetryPostWithIdempotencyKeyRetried(t *testing.T) {
+	srv, keys := keyServer(t, 502, 502, 200)
+	ctx := core.ContextWithIdempotencyKey(context.Background(), "op-1")
 	resp, err := retryClient().Do(ctx, http.MethodPost, srv.URL, nil)
 	require.NoError(t, err)
 	_ = resp.Body.Close()
 	require.Equal(t, 200, resp.StatusCode)
-	require.EqualValues(t, 2, atomic.LoadInt32(n))
+	require.Equal(t, []string{"op-1", "op-1", "op-1"}, keys())
+}
+
+func TestRetryPostWithoutKeySendsNoHeader(t *testing.T) {
+	srv, keys := keyServer(t, 502, 200)
+	resp, err := retryClient().Do(context.Background(), http.MethodPost, srv.URL, nil)
+	require.NoError(t, err)
+	_ = resp.Body.Close()
+	require.Equal(t, 502, resp.StatusCode)
+	require.Equal(t, []string{""}, keys())
+}
+
+func TestRetryEmptyIdempotencyKeyIsNoKey(t *testing.T) {
+	for _, k := range []string{"", "  \t"} {
+		srv, keys := keyServer(t, 502, 200)
+		ctx := core.ContextWithIdempotencyKey(context.Background(), k)
+		resp, err := retryClient().Do(ctx, http.MethodPost, srv.URL, nil)
+		require.NoError(t, err)
+		_ = resp.Body.Close()
+		require.Equal(t, 502, resp.StatusCode)
+		require.Equal(t, []string{""}, keys())
+	}
+}
+
+func TestRetryPatchWithIdempotencyKeyRetried(t *testing.T) {
+	srv, keys := keyServer(t, 503, 200)
+	ctx := core.ContextWithIdempotencyKey(context.Background(), "op-2")
+	resp, err := retryClient().Do(ctx, http.MethodPatch, srv.URL, nil)
+	require.NoError(t, err)
+	_ = resp.Body.Close()
+	require.Equal(t, 200, resp.StatusCode)
+	require.Equal(t, []string{"op-2", "op-2"}, keys())
 }
 
 func TestRetryStopsOnCancelledContext(t *testing.T) {
@@ -135,6 +190,15 @@ func TestRetryGeneratedClientStartSessionSentOnce(t *testing.T) {
 	_, err := rc.PostStartSession(context.Background(), v221.StartSession{ResponseURL: "https://x/y", LocationID: "L1"})
 	require.Error(t, err)
 	require.EqualValues(t, 1, atomic.LoadInt32(n))
+}
+
+func TestRetryGeneratedClientStartSessionWithKeyRetried(t *testing.T) {
+	srv, keys := keyServer(t, 502, 200)
+	rc := v221.NewCommandsReceiverClient(retryClient(), srv.URL)
+	ctx := core.ContextWithIdempotencyKey(context.Background(), "start-1")
+	_, err := rc.PostStartSession(ctx, v221.StartSession{ResponseURL: "https://x/y", LocationID: "L1"})
+	require.NoError(t, err)
+	require.Equal(t, []string{"start-1", "start-1"}, keys())
 }
 
 func TestRetryAfterSecondsRespected(t *testing.T) {

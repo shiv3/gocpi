@@ -32,12 +32,16 @@ import (
 // to establish the connection (dial errors, DNS errors other than "no such
 // host"). A POST that failed after it may have been sent (408, 5xx, reset,
 // timeout) is never repeated automatically, because the peer may already have
-// acted on it (e.g. a START_SESSION command). A DNS "no such host" (NXDOMAIN)
-// error is never retried for any method, since retrying cannot help. When a 429
-// or 503 response carries a Retry-After header (delta-seconds or HTTP-date), it
-// replaces the exponential backoff for that wait, capped at 30 seconds. Use
-// ContextWithUnsafeRetry to opt in to full retries of non-idempotent requests
-// for a single call.
+// acted on it (e.g. a START_SESSION command). Following the net/http convention
+// (a request with an Idempotency-Key header is replayable even for POST), a call
+// whose context carries ContextWithIdempotencyKey is treated as idempotent and
+// retried like GET or PUT, with the key sent as the Idempotency-Key header on
+// every attempt. The decision is made on the request gocpi builds; headers
+// added later by a custom transport.Doer are not considered. A DNS "no such
+// host" (NXDOMAIN) error is never retried for any method, since retrying cannot
+// help. When a 429 or 503 response carries a Retry-After header (delta-seconds
+// or HTTP-date), it replaces the exponential backoff for that wait, capped at
+// 30 seconds.
 type Client struct {
 	doer       transport.Doer
 	token      string
@@ -81,8 +85,12 @@ func NewClient(opts ...ClientOption) *Client {
 // A Retry-After header on a retried 429 or 503 response (delta-seconds or
 // HTTP-date) is used instead of the backoff, capped at 30 seconds. When a
 // failure is not retried, the response (for a status) or the error (for a
-// transport failure) is returned as-is. ContextWithUnsafeRetry lifts the method
-// restriction for one call. Retries and waits stop as soon as ctx is done. The
+// transport failure) is returned as-is. A context carrying
+// ContextWithIdempotencyKey makes the call idempotent whatever its method: the
+// key is sent as the Idempotency-Key header on every attempt and the call is
+// retried like GET or PUT (the net/http convention for replayable requests).
+// OCPI defines no idempotency mechanism, so the key asserts that a repeat is
+// safe or will be deduplicated by the peer. Retries and waits stop as soon as ctx is done. The
 // caller decodes the response via Decode[T].
 func (c *Client) Do(ctx context.Context, method, rawURL string, body any) (*http.Response, error) {
 	var bodyBytes []byte
@@ -95,7 +103,8 @@ func (c *Client) Do(ctx context.Context, method, rawURL string, body any) (*http
 	}
 
 	attempts := c.maxRetries + 1
-	unsafe := unsafeRetryFromContext(ctx)
+	idemKey := idempotencyKeyFromContext(ctx)
+	replay := replayable(method, idemKey != "")
 	var lastErr error
 	var serverWait time.Duration // from Retry-After; 0 means use backoff
 	for i := 0; i < attempts; i++ {
@@ -128,6 +137,9 @@ func (c *Client) Do(ctx context.Context, method, rawURL string, body any) (*http
 		if reqID == "" {
 			reqID = NewRequestID()
 		}
+		if idemKey != "" {
+			req.Header.Set("Idempotency-Key", idemKey)
+		}
 		req.Header.Set("X-Request-ID", reqID)
 		req.Header.Set("X-Correlation-ID", reqID)
 
@@ -135,7 +147,7 @@ func (c *Client) Do(ctx context.Context, method, rawURL string, body any) (*http
 		resp, err := c.doer.Do(req)
 		if err != nil {
 			lastErr = err
-			retryable := !dnsNotFound(err) && (unsafe || idempotentMethod(method) || neverSent(err))
+			retryable := !dnsNotFound(err) && (replay || neverSent(err))
 			if ctx.Err() != nil || !retryable {
 				return nil, err
 			}
@@ -143,7 +155,7 @@ func (c *Client) Do(ctx context.Context, method, rawURL string, body any) (*http
 		}
 		c.metrics.ObserveClient(method, resp.StatusCode, time.Since(start))
 		if i < attempts-1 && retryableStatus(resp.StatusCode) &&
-			(unsafe || idempotentMethod(method) || resp.StatusCode == http.StatusTooManyRequests) {
+			(replay || resp.StatusCode == http.StatusTooManyRequests) {
 			if d, ok := retryAfter(resp, time.Now()); ok {
 				serverWait = d
 			}
@@ -154,6 +166,13 @@ func (c *Client) Do(ctx context.Context, method, rawURL string, body any) (*http
 		return resp, nil
 	}
 	return nil, lastErr
+}
+
+// replayable reports whether a request may be repeated after it might have been
+// processed: its method is idempotent or it carries an idempotency key (the same
+// rule as net/http's Request.isReplayable).
+func replayable(method string, hasKey bool) bool {
+	return hasKey || idempotentMethod(method)
 }
 
 // idempotentMethod reports whether method is safe to repeat (RFC 9110 9.2.2).
@@ -262,9 +281,11 @@ func WithClientMetrics(m observability.Metrics) ClientOption {
 // WithRetry sets how many times a transient failure is retried (0 = no retry).
 // Idempotent requests are retried on transport errors and 408/429/500/502/503/504.
 // Non-idempotent requests (POST, PATCH, ...) are retried only when they were
-// certainly not processed (429 or a dial/DNS failure); a DNS "no such host"
+// certainly not processed (429 or a dial/DNS failure), unless the call's context
+// carries ContextWithIdempotencyKey, which makes it idempotent (net/http treats
+// a request with an Idempotency-Key header as replayable). A DNS "no such host"
 // error is never retried. Retry-After on 429/503 replaces the backoff (capped at
-// 30 seconds). See Client.Do and ContextWithUnsafeRetry.
+// 30 seconds). See Client.Do and ContextWithIdempotencyKey.
 func WithRetry(maxRetries int) ClientOption { return func(c *Client) { c.maxRetries = maxRetries } }
 
 // WithRetryBackoff sets the base delay for exponential backoff between retries.

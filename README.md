@@ -130,8 +130,11 @@ e.Any("/ocpi/*", echo.WrapHandler(http.StripPrefix("/ocpi", cpo.Handler())))    
 // Retries are safe by default: GET/HEAD/OPTIONS/PUT/DELETE retry on transport
 // errors and 408/429/5xx; POST/PATCH retry only on 429 or when the connection
 // could not be established (never on DNS "no such host"). Retry-After on
-// 429/503 is honoured (capped at 30s). Opt in per call with
-// core.ContextWithUnsafeRetry(ctx).
+// 429/503 is honoured (capped at 30s). To retry a POST/PATCH fully, set
+// ctx = core.ContextWithIdempotencyKey(ctx, key): the key is sent as the
+// Idempotency-Key header on every attempt (net/http treats such requests as
+// replayable). OCPI defines no idempotency, so the peer may ignore it; use one
+// key per logical operation.
 emsp := core.NewClient(core.WithToken(tokenA), core.WithRetry(3))
 
 // Register: discover versions, exchange credentials.
