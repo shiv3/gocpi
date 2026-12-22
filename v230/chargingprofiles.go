@@ -4,7 +4,6 @@ package v230
 
 import (
 	"github.com/shiv3/gocpi/core/types"
-	"time"
 )
 
 // SetChargingProfile: Object sent to a CPO to set a Charging Profile.
@@ -40,13 +39,13 @@ type ClearProfileResult struct {
 
 // ActiveChargingProfile: The ActiveChargingProfile is the charging profile as calculated by the EVSE.
 type ActiveChargingProfile struct {
-	StartDateTime   time.Time       `json:"start_date_time" validate:"required"`
+	StartDateTime   types.DateTime  `json:"start_date_time" validate:"required"`
 	ChargingProfile ChargingProfile `json:"charging_profile" validate:"required"`
 }
 
 // ChargingProfile: Charging profile class defines a list of charging periods.
 type ChargingProfile struct {
-	StartDateTime         *time.Time              `json:"start_date_time,omitempty"`
+	StartDateTime         *types.DateTime         `json:"start_date_time,omitempty"`
 	Duration              *int                    `json:"duration,omitempty"`
 	ChargingRateUnit      ChargingRateUnit        `json:"charging_rate_unit" validate:"required"`
 	MinChargingRate       *types.Number           `json:"min_charging_rate,omitempty"`

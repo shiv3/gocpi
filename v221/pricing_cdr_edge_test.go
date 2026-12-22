@@ -14,13 +14,13 @@ import (
 
 func TestCalculateCDR_DuplicateTariffID(t *testing.T) {
 	d := types.RequireNumber
-	start := time.Date(2026, 6, 24, 9, 0, 0, 0, time.UTC)
+	start := types.NewDateTime(time.Date(2026, 6, 24, 9, 0, 0, 0, time.UTC))
 	dup := "dup"
 	cdr := v221.CDR{
 		CountryCode:   "NL",
 		Currency:      "EUR",
 		StartDateTime: start,
-		EndDateTime:   start.Add(time.Hour),
+		EndDateTime:   types.NewDateTime(start.Add(time.Hour)),
 		Tariffs: []v221.Tariff{
 			energyTariff(dup, d("0.30"), start),
 			energyTariff(dup, d("0.50"), start),
@@ -37,13 +37,13 @@ func TestCalculateCDR_DuplicateTariffID(t *testing.T) {
 
 func TestCalculateCDR_EmptyIDMultiTariff(t *testing.T) {
 	d := types.RequireNumber
-	start := time.Date(2026, 6, 24, 9, 0, 0, 0, time.UTC)
+	start := types.NewDateTime(time.Date(2026, 6, 24, 9, 0, 0, 0, time.UTC))
 	a := "a"
 	cdr := v221.CDR{
 		CountryCode:   "NL",
 		Currency:      "EUR",
 		StartDateTime: start,
-		EndDateTime:   start.Add(time.Hour),
+		EndDateTime:   types.NewDateTime(start.Add(time.Hour)),
 		Tariffs: []v221.Tariff{
 			energyTariff("", d("0.30"), start),
 			energyTariff(a, d("0.50"), start),
@@ -60,7 +60,7 @@ func TestCalculateCDR_EmptyIDMultiTariff(t *testing.T) {
 
 func TestCalculateCDR_MultiCurrency(t *testing.T) {
 	d := types.RequireNumber
-	start := time.Date(2026, 6, 24, 9, 0, 0, 0, time.UTC)
+	start := types.NewDateTime(time.Date(2026, 6, 24, 9, 0, 0, 0, time.UTC))
 	a, b := "a", "b"
 	usd := energyTariff(b, d("0.50"), start)
 	usd.Currency = "USD"
@@ -68,14 +68,14 @@ func TestCalculateCDR_MultiCurrency(t *testing.T) {
 		CountryCode:   "NL",
 		Currency:      "EUR",
 		StartDateTime: start,
-		EndDateTime:   start.Add(time.Hour),
+		EndDateTime:   types.NewDateTime(start.Add(time.Hour)),
 		Tariffs: []v221.Tariff{
 			energyTariff(a, d("0.30"), start),
 			usd,
 		},
 		ChargingPeriods: []v221.ChargingPeriod{
 			energyPeriod(start, &a, d("10")),
-			energyPeriod(start.Add(30*time.Minute), &b, d("10")),
+			energyPeriod(types.NewDateTime(start.Add(30*time.Minute)), &b, d("10")),
 		},
 		TotalEnergy: d("20"),
 		TotalCost:   v221.Price{ExclVAT: d("8")},
@@ -88,21 +88,21 @@ func TestCalculateCDR_MultiCurrency(t *testing.T) {
 
 func TestVerifyCDR_VolumeAuditIncludesNoTariffPeriod(t *testing.T) {
 	d := types.RequireNumber
-	start := time.Date(2026, 6, 24, 9, 0, 0, 0, time.UTC)
+	start := types.NewDateTime(time.Date(2026, 6, 24, 9, 0, 0, 0, time.UTC))
 	a, b := "a", "b"
 	energyCost := v221.Price{ExclVAT: d("3.00")}
 	cdr := v221.CDR{
 		CountryCode:   "NL",
 		Currency:      "EUR",
 		StartDateTime: start,
-		EndDateTime:   start.Add(time.Hour),
+		EndDateTime:   types.NewDateTime(start.Add(time.Hour)),
 		Tariffs: []v221.Tariff{
 			energyTariff(a, d("0.30"), start),
 			energyTariff(b, d("0.50"), start),
 		},
 		ChargingPeriods: []v221.ChargingPeriod{
 			energyPeriod(start, &a, d("10")),
-			energyPeriod(start.Add(30*time.Minute), nil, d("5")), // no tariff: excluded from cost, included in audit
+			energyPeriod(types.NewDateTime(start.Add(30*time.Minute)), nil, d("5")), // no tariff: excluded from cost, included in audit
 		},
 		TotalEnergy:     d("15"), // includes the no-tariff period's 5kWh
 		TotalCost:       v221.Price{ExclVAT: d("3.00")},

@@ -4,7 +4,6 @@ package v221
 
 import (
 	"github.com/shiv3/gocpi/core/types"
-	"time"
 )
 
 // Location: The Location object describes the location and its properties where a group of EVSEs
@@ -37,7 +36,7 @@ type Location struct {
 	ChargingWhenClosed *bool                   `json:"charging_when_closed,omitempty"`
 	Images             []Image                 `json:"images,omitempty"`
 	EnergyMix          *EnergyMix              `json:"energy_mix,omitempty"`
-	LastUpdated        time.Time               `json:"last_updated" validate:"required"`
+	LastUpdated        types.DateTime          `json:"last_updated" validate:"required"`
 }
 
 // LocationPatch: Partial Location object for PATCH requests. Only fields present will be updated. The last_updated field is required.
@@ -64,7 +63,7 @@ type LocationPatch struct {
 	ChargingWhenClosed *bool                   `json:"charging_when_closed,omitempty"`
 	Images             []Image                 `json:"images,omitempty"`
 	EnergyMix          *EnergyMix              `json:"energy_mix,omitempty"`
-	LastUpdated        time.Time               `json:"last_updated" validate:"required"`
+	LastUpdated        types.DateTime          `json:"last_updated" validate:"required"`
 }
 
 // EVSE: The EVSE object describes the part that controls the power supply to a single EV in a single session.
@@ -85,7 +84,7 @@ type EVSE struct {
 	Directions          []DisplayText        `json:"directions,omitempty"`
 	ParkingRestrictions []ParkingRestriction `json:"parking_restrictions,omitempty"`
 	Images              []Image              `json:"images,omitempty"`
-	LastUpdated         time.Time            `json:"last_updated" validate:"required"`
+	LastUpdated         types.DateTime       `json:"last_updated" validate:"required"`
 }
 
 // EVSEPatch: Partial EVSE object for PATCH requests. Only fields present will be updated. The last_updated field is required.
@@ -101,7 +100,7 @@ type EVSEPatch struct {
 	Directions          []DisplayText        `json:"directions,omitempty"`
 	ParkingRestrictions []ParkingRestriction `json:"parking_restrictions,omitempty"`
 	Images              []Image              `json:"images,omitempty"`
-	LastUpdated         time.Time            `json:"last_updated" validate:"required"`
+	LastUpdated         types.DateTime       `json:"last_updated" validate:"required"`
 }
 
 // Connector: A Connector is the socket or cable and plug available for the EV to use.
@@ -117,7 +116,7 @@ type Connector struct {
 	MaxElectricPower   *int            `json:"max_electric_power,omitempty"`
 	TariffIds          []string        `json:"tariff_ids,omitempty"`
 	TermsAndConditions *string         `json:"terms_and_conditions,omitempty"`
-	LastUpdated        time.Time       `json:"last_updated" validate:"required"`
+	LastUpdated        types.DateTime  `json:"last_updated" validate:"required"`
 }
 
 // ConnectorPatch: Partial Connector object for PATCH requests. Only fields present will be updated. The last_updated field is required.
@@ -130,7 +129,7 @@ type ConnectorPatch struct {
 	MaxElectricPower   *int             `json:"max_electric_power,omitempty"`
 	TariffIds          []string         `json:"tariff_ids,omitempty"`
 	TermsAndConditions *string          `json:"terms_and_conditions,omitempty"`
-	LastUpdated        time.Time        `json:"last_updated" validate:"required"`
+	LastUpdated        types.DateTime   `json:"last_updated" validate:"required"`
 }
 
 // AdditionalGeoLocation: This class defines an additional geo location that is relevant for the Charge Point. The geodetic system to be used is WGS 84.
@@ -177,8 +176,8 @@ type RegularHours struct {
 
 // ExceptionalPeriod: Specifies one exceptional period for opening or access hours.
 type ExceptionalPeriod struct {
-	PeriodBegin time.Time `json:"period_begin" validate:"required"`
-	PeriodEnd   time.Time `json:"period_end" validate:"required"`
+	PeriodBegin types.DateTime `json:"period_begin" validate:"required"`
+	PeriodEnd   types.DateTime `json:"period_end" validate:"required"`
 }
 
 // EnergyMix: This type is used to specify the energy mix and environmental impact of the supplied energy at a location or in a tariff.
@@ -204,9 +203,9 @@ type EnvironmentalImpact struct {
 
 // StatusSchedule: This type is used to schedule status periods in the future. The eMSP can provide this information to the EV user for trip planning purposes. A period MAY have no end.
 type StatusSchedule struct {
-	PeriodBegin time.Time  `json:"period_begin" validate:"required"`
-	PeriodEnd   *time.Time `json:"period_end,omitempty"`
-	Status      Status     `json:"status" validate:"required"`
+	PeriodBegin types.DateTime  `json:"period_begin" validate:"required"`
+	PeriodEnd   *types.DateTime `json:"period_end,omitempty"`
+	Status      Status          `json:"status" validate:"required"`
 }
 
 // Status: The status of an EVSE.

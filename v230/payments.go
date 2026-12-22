@@ -3,7 +3,7 @@
 package v230
 
 import (
-	"time"
+	"github.com/shiv3/gocpi/core/types"
 )
 
 // Terminal: A Terminal object describes a payment terminal at or near a charging location.
@@ -25,7 +25,7 @@ type Terminal struct {
 	Reference         *string         `json:"reference,omitempty" validate:"omitempty,max=36"`
 	LocationIds       []string        `json:"location_ids,omitempty"`
 	EVSEUids          []string        `json:"evse_uids,omitempty"`
-	LastUpdated       time.Time       `json:"last_updated" validate:"required"`
+	LastUpdated       types.DateTime  `json:"last_updated" validate:"required"`
 }
 
 // TerminalPatch: Partial Terminal object for PATCH requests. Only fields present will be updated.
@@ -44,7 +44,7 @@ type FinancialAdviceConfirmation struct {
 	EftData                []string          `json:"eft_data" validate:"required,min=1"`
 	CaptureStatusCode      CaptureStatusCode `json:"capture_status_code" validate:"required"`
 	CaptureStatusMessage   *string           `json:"capture_status_message,omitempty" validate:"omitempty,max=255"`
-	LastUpdated            time.Time         `json:"last_updated" validate:"required"`
+	LastUpdated            types.DateTime    `json:"last_updated" validate:"required"`
 }
 
 // TerminalActivation: Terminal object used for the activation request. The terminal_id is optional in the
@@ -65,7 +65,7 @@ type TerminalActivation struct {
 	Reference         *string         `json:"reference,omitempty" validate:"omitempty,max=36"`
 	LocationIds       []string        `json:"location_ids,omitempty"`
 	EVSEUids          []string        `json:"evse_uids,omitempty"`
-	LastUpdated       time.Time       `json:"last_updated" validate:"required"`
+	LastUpdated       types.DateTime  `json:"last_updated" validate:"required"`
 }
 
 // InvoiceCreator: Defines who creates the invoice for the charging session.

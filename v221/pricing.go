@@ -174,8 +174,8 @@ func newNeutralInput(cdr CDR, tariffs []pricing.Tariff) pricing.Input {
 	return pricing.Input{
 		Version:     pricing.V221,
 		Currency:    cdr.Currency,
-		Start:       cdr.StartDateTime,
-		End:         cdr.EndDateTime,
+		Start:       cdr.StartDateTime.Time,
+		End:         cdr.EndDateTime.Time,
 		CountryCode: cdr.CountryCode,
 		Tariffs:     tariffs,
 		Periods:     make([]pricing.Period, 0, len(cdr.ChargingPeriods)),
@@ -196,8 +196,8 @@ func tariffToInput(tariff Tariff) (pricing.Tariff, error) {
 	out := pricing.Tariff{
 		ID:            tariff.ID,
 		Currency:      tariff.Currency,
-		StartDateTime: tariff.StartDateTime,
-		EndDateTime:   tariff.EndDateTime,
+		StartDateTime: timePtr(tariff.StartDateTime),
+		EndDateTime:   timePtr(tariff.EndDateTime),
 		MinPrice:      moneyFromPrice(tariff.MinPrice),
 		MaxPrice:      moneyFromPrice(tariff.MaxPrice),
 		Elements:      make([]pricing.Element, 0, len(tariff.Elements)),
@@ -315,7 +315,7 @@ func weekdayToTime(day DayOfWeek) (time.Weekday, error) {
 }
 
 func periodToInput(period ChargingPeriod) (pricing.Period, []pricing.Warning, error) {
-	out := pricing.Period{Start: period.StartDateTime}
+	out := pricing.Period{Start: period.StartDateTime.Time}
 	var warnings []pricing.Warning
 	seen := make(map[CdrDimensionType]struct{}, len(period.Dimensions))
 	for _, dim := range period.Dimensions {
@@ -389,4 +389,12 @@ func optDecimal(n *types.Number) *decimal.Decimal {
 		return nil
 	}
 	return decimalPtr(n.Decimal)
+}
+
+// timePtr unwraps an optional OCPI DateTime into the pricing engine's *time.Time.
+func timePtr(d *types.DateTime) *time.Time {
+	if d == nil {
+		return nil
+	}
+	return &d.Time
 }

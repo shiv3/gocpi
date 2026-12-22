@@ -208,9 +208,8 @@ func decodeSchema(n *yaml.Node) *jsonSchema {
 // ---- generation ----
 
 type generator struct {
-	pkg        string
-	needTime   bool
-	needNumber bool
+	pkg       string
+	needTypes bool
 }
 
 func (g *generator) genTypes(doc *schemaDoc) []byte {
@@ -236,10 +235,7 @@ func (g *generator) genTypes(doc *schemaDoc) []byte {
 	fmt.Fprintf(&hdr, "package %s\n\n", g.pkg)
 
 	var imps []string
-	if g.needTime {
-		imps = append(imps, "time")
-	}
-	if g.needNumber {
+	if g.needTypes {
 		imps = append(imps, "github.com/shiv3/gocpi/core/types")
 	}
 	sort.Strings(imps)
@@ -299,14 +295,14 @@ func (g *generator) goType(s *jsonSchema) string {
 	switch s.Type {
 	case "string":
 		if s.Format == "date-time" {
-			g.needTime = true
-			return "time.Time"
+			g.needTypes = true
+			return "types.DateTime"
 		}
 		return "string"
 	case "integer":
 		return "int"
 	case "number":
-		g.needNumber = true
+		g.needTypes = true
 		return "types.Number"
 	case "boolean":
 		return "bool"

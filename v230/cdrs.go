@@ -4,7 +4,6 @@ package v230
 
 import (
 	"github.com/shiv3/gocpi/core/types"
-	"time"
 )
 
 // CDR: The CDR object describes the charging session and its costs, how these costs are composed, etc.
@@ -16,8 +15,8 @@ type CDR struct {
 	CountryCode              string           `json:"country_code" validate:"required,len=2"`
 	PartyID                  string           `json:"party_id" validate:"required,len=3"`
 	ID                       string           `json:"id" validate:"required,max=39"`
-	StartDateTime            time.Time        `json:"start_date_time" validate:"required"`
-	EndDateTime              time.Time        `json:"end_date_time" validate:"required"`
+	StartDateTime            types.DateTime   `json:"start_date_time" validate:"required"`
+	EndDateTime              types.DateTime   `json:"end_date_time" validate:"required"`
 	SessionID                *string          `json:"session_id,omitempty" validate:"omitempty,max=36"`
 	BookingID                *string          `json:"booking_id,omitempty" validate:"omitempty,max=36"`
 	CDRToken                 CdrToken         `json:"cdr_token" validate:"required"`
@@ -43,7 +42,7 @@ type CDR struct {
 	Credit                   *bool            `json:"credit,omitempty"`
 	CreditReferenceID        *string          `json:"credit_reference_id,omitempty" validate:"omitempty,max=39"`
 	HomeChargingCompensation *bool            `json:"home_charging_compensation,omitempty"`
-	LastUpdated              time.Time        `json:"last_updated" validate:"required"`
+	LastUpdated              types.DateTime   `json:"last_updated" validate:"required"`
 }
 
 // CdrLocation: The CdrLocation class contains only the relevant information from the Location object
@@ -78,7 +77,7 @@ type CdrToken struct {
 // this period, for example: amount of energy charged this period, maximum current during this
 // period etc.
 type ChargingPeriod struct {
-	StartDateTime time.Time      `json:"start_date_time" validate:"required"`
+	StartDateTime types.DateTime `json:"start_date_time" validate:"required"`
 	Dimensions    []CdrDimension `json:"dimensions" validate:"required,min=1"`
 	TariffID      *string        `json:"tariff_id,omitempty" validate:"omitempty,max=36"`
 }

@@ -4,7 +4,6 @@ package v230
 
 import (
 	"github.com/shiv3/gocpi/core/types"
-	"time"
 )
 
 // Session: The Session object describes one charging session. That doesn't mean it is required that energy
@@ -16,8 +15,8 @@ type Session struct {
 	CountryCode            string           `json:"country_code" validate:"required,len=2"`
 	PartyID                string           `json:"party_id" validate:"required,len=3"`
 	ID                     string           `json:"id" validate:"required,max=36"`
-	StartDateTime          time.Time        `json:"start_date_time" validate:"required"`
-	EndDateTime            *time.Time       `json:"end_date_time,omitempty"`
+	StartDateTime          types.DateTime   `json:"start_date_time" validate:"required"`
+	EndDateTime            *types.DateTime  `json:"end_date_time,omitempty"`
 	Kwh                    types.Number     `json:"kwh" validate:"required"`
 	CDRToken               CdrToken         `json:"cdr_token" validate:"required"`
 	AuthMethod             AuthMethod       `json:"auth_method" validate:"required"`
@@ -30,7 +29,7 @@ type Session struct {
 	ChargingPeriods        []ChargingPeriod `json:"charging_periods,omitempty"`
 	TotalCost              *Price           `json:"total_cost,omitempty"`
 	Status                 SessionStatus    `json:"status" validate:"required"`
-	LastUpdated            time.Time        `json:"last_updated" validate:"required"`
+	LastUpdated            types.DateTime   `json:"last_updated" validate:"required"`
 }
 
 // SessionPatch: Partial Session object for PATCH requests. Only fields present will be updated.
@@ -40,8 +39,8 @@ type Session struct {
 // charging_periods list is omitted (or contains an empty list), no changes SHALL be made to
 // the existing list of charging_periods.
 type SessionPatch struct {
-	StartDateTime          *time.Time       `json:"start_date_time,omitempty"`
-	EndDateTime            *time.Time       `json:"end_date_time,omitempty"`
+	StartDateTime          *types.DateTime  `json:"start_date_time,omitempty"`
+	EndDateTime            *types.DateTime  `json:"end_date_time,omitempty"`
 	Kwh                    *types.Number    `json:"kwh,omitempty"`
 	CDRToken               *CdrToken        `json:"cdr_token,omitempty"`
 	AuthMethod             *AuthMethod      `json:"auth_method,omitempty"`
@@ -54,15 +53,15 @@ type SessionPatch struct {
 	ChargingPeriods        []ChargingPeriod `json:"charging_periods,omitempty"`
 	TotalCost              *Price           `json:"total_cost,omitempty"`
 	Status                 *SessionStatus   `json:"status,omitempty"`
-	LastUpdated            time.Time        `json:"last_updated" validate:"required"`
+	LastUpdated            types.DateTime   `json:"last_updated" validate:"required"`
 }
 
 // ChargingPreferences: Contains the charging preferences of an EV driver.
 type ChargingPreferences struct {
-	ProfileType      ProfileType   `json:"profile_type" validate:"required"`
-	DepartureTime    *time.Time    `json:"departure_time,omitempty"`
-	EnergyNeed       *types.Number `json:"energy_need,omitempty"`
-	DischargeAllowed *bool         `json:"discharge_allowed,omitempty"`
+	ProfileType      ProfileType     `json:"profile_type" validate:"required"`
+	DepartureTime    *types.DateTime `json:"departure_time,omitempty"`
+	EnergyNeed       *types.Number   `json:"energy_need,omitempty"`
+	DischargeAllowed *bool           `json:"discharge_allowed,omitempty"`
 }
 
 // SessionStatus: Defines the state of a session.
