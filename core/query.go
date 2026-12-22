@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
-	"time"
 
 	"github.com/shiv3/gocpi/core/status"
 )
@@ -52,9 +51,3 @@ func OptionalQuery[T any](q url.Values, name string, parse func(string) (T, erro
 
 // ParseString is the identity parser for string query parameters.
 func ParseString(s string) (string, error) { return s, nil }
-
-// ParseTime parses an RFC 3339 timestamp query parameter.
-func ParseTime(s string) (time.Time, error) { return time.Parse(time.RFC3339, s) }
-
-// FormatTime renders t as an RFC 3339 UTC query parameter value.
-func FormatTime(t time.Time) string { return t.UTC().Format(time.RFC3339) }

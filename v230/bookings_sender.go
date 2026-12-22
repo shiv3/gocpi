@@ -9,16 +9,16 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
-	"time"
 
 	"github.com/shiv3/gocpi/core"
 	"github.com/shiv3/gocpi/core/status"
+	"github.com/shiv3/gocpi/core/types"
 )
 
 // BookingsSenderGetBookingLocationsOpts holds the optional query parameters of GetBookingLocations. A nil field is omitted.
 type BookingsSenderGetBookingLocationsOpts struct {
-	TimeslotFrom *time.Time // query parameter "timeslot_from"
-	TimeslotTo   *time.Time // query parameter "timeslot_to"
+	TimeslotFrom *types.DateTime // query parameter "timeslot_from"
+	TimeslotTo   *types.DateTime // query parameter "timeslot_to"
 }
 
 // BookingsSenderClient calls the Bookings sender interface on a peer.
@@ -36,10 +36,10 @@ func (x *BookingsSenderClient) GetBookingLocations(ctx context.Context, p core.P
 	u := x.base + "/" + "booking_locations"
 	q := p.Query()
 	if opts.TimeslotFrom != nil {
-		q.Set("timeslot_from", core.FormatTime(*opts.TimeslotFrom))
+		q.Set("timeslot_from", (*opts.TimeslotFrom).String())
 	}
 	if opts.TimeslotTo != nil {
-		q.Set("timeslot_to", core.FormatTime(*opts.TimeslotTo))
+		q.Set("timeslot_to", (*opts.TimeslotTo).String())
 	}
 	if enc := q.Encode(); enc != "" {
 		u += "?" + enc
@@ -128,13 +128,13 @@ func RegisterBookingsSender(mux *core.Mux, basePath string, h BookingsSenderHand
 			return
 		}
 		var opts BookingsSenderGetBookingLocationsOpts
-		vTimeslotFrom, qerr := core.OptionalQuery(q, "timeslot_from", core.ParseTime)
+		vTimeslotFrom, qerr := core.OptionalQuery(q, "timeslot_from", types.ParseDateTime)
 		if qerr != nil {
 			_ = core.WriteError(w, qerr)
 			return
 		}
 		opts.TimeslotFrom = vTimeslotFrom
-		vTimeslotTo, qerr := core.OptionalQuery(q, "timeslot_to", core.ParseTime)
+		vTimeslotTo, qerr := core.OptionalQuery(q, "timeslot_to", types.ParseDateTime)
 		if qerr != nil {
 			_ = core.WriteError(w, qerr)
 			return

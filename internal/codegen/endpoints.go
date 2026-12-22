@@ -245,7 +245,7 @@ func queryParams(dir string, seq *yaml.Node) ([]queryParam, error) {
 		case mapGetVal(sch, "type") == "integer":
 			qp.Kind, qp.GoType = "int", "int"
 		case mapGetVal(sch, "type") == "string" && mapGetVal(sch, "format") == "date-time":
-			qp.Kind, qp.GoType = "time", "time.Time"
+			qp.Kind, qp.GoType = "time", "types.DateTime"
 		case mapGetVal(sch, "type") == "string":
 			qp.Kind, qp.GoType = "string", "string"
 		default:
@@ -335,7 +335,7 @@ type apiGen struct {
 	needsURL     bool
 	needsJSON    bool
 	needsStrconv bool
-	needsTime    bool
+	needsTypes   bool
 }
 
 func (g *apiGen) emit(mod, iface string, ops []operation) []byte {
@@ -390,12 +390,13 @@ func (g *apiGen) emit(mod, iface string, ops []operation) []byte {
 		hdr.WriteString("\t\"strconv\"\n")
 	}
 	hdr.WriteString("\t\"strings\"\n")
-	if g.needsTime {
-		hdr.WriteString("\t\"time\"\n")
-	}
 	hdr.WriteString("\n")
 	hdr.WriteString("\t\"github.com/shiv3/gocpi/core\"\n")
-	hdr.WriteString("\t\"github.com/shiv3/gocpi/core/status\"\n)\n\n")
+	hdr.WriteString("\t\"github.com/shiv3/gocpi/core/status\"\n")
+	if g.needsTypes {
+		hdr.WriteString("\t\"github.com/shiv3/gocpi/core/types\"\n")
+	}
+	hdr.WriteString(")\n\n")
 	return append(hdr.Bytes(), b.Bytes()...)
 }
 
@@ -458,7 +459,7 @@ func (g *apiGen) emitSupportTypes(b *bytes.Buffer, ops []operation) {
 			fmt.Fprintf(b, "type %s struct {\n", t)
 			for _, qp := range opts {
 				if qp.Kind == "time" {
-					g.needsTime = true
+					g.needsTypes = true
 				}
 				fmt.Fprintf(b, "\t%s *%s // query parameter %q\n", goFieldName(qp.Name), qp.GoType, qp.Name)
 			}
@@ -519,8 +520,8 @@ func (g *apiGen) formatQuery(qp queryParam, expr string) string {
 		g.needsStrconv = true
 		return "strconv.Itoa(" + expr + ")"
 	case "time":
-		g.needsTime = true
-		return "core.FormatTime(" + expr + ")"
+		g.needsTypes = true
+		return "(" + expr + ").String()"
 	case "enum":
 		return "string(" + expr + ")"
 	}
@@ -534,7 +535,7 @@ func (g *apiGen) parseQuery(qp queryParam) string {
 		g.needsStrconv = true
 		return "strconv.Atoi"
 	case "time":
-		return "core.ParseTime"
+		return "types.ParseDateTime"
 	case "enum":
 		return fmt.Sprintf("func(s string) (%[1]s, error) { return %[1]s(s), nil }", qp.GoType)
 	}

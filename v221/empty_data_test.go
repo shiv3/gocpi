@@ -15,13 +15,13 @@ import (
 
 type noDataTokensHandler struct{}
 
-func (noDataTokensHandler) GetToken(context.Context, string, string, string) (Token, *status.Error) {
+func (noDataTokensHandler) GetToken(context.Context, string, string, string, TokensReceiverGetTokenOpts) (Token, *status.Error) {
 	return Token{}, nil
 }
-func (noDataTokensHandler) PutToken(context.Context, string, string, string, Token) *status.Error {
+func (noDataTokensHandler) PutToken(context.Context, string, string, string, Token, TokensReceiverPutTokenOpts) *status.Error {
 	return nil
 }
-func (noDataTokensHandler) PatchToken(context.Context, string, string, string, TokenPatch) *status.Error {
+func (noDataTokensHandler) PatchToken(context.Context, string, string, string, TokenPatch, TokensReceiverPatchTokenOpts) *status.Error {
 	return nil
 }
 
@@ -61,6 +61,6 @@ func TestGeneratedListEmptyKeepsDataArray(t *testing.T) {
 	require.JSONEq(t, "[]", string(raw["data"]))
 }
 
-func (emptyListHandler) PostAuthorize(context.Context, string, LocationReferences) (AuthorizationInfo, *status.Error) {
+func (emptyListHandler) PostAuthorize(context.Context, string, LocationReferences, TokensSenderPostAuthorizeOpts) (AuthorizationInfo, *status.Error) {
 	return AuthorizationInfo{}, nil
 }

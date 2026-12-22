@@ -14,14 +14,14 @@ import (
 
 type countingTokens struct{ puts int }
 
-func (*countingTokens) GetToken(context.Context, string, string, string) (Token, *status.Error) {
+func (*countingTokens) GetToken(context.Context, string, string, string, TokensReceiverGetTokenOpts) (Token, *status.Error) {
 	return Token{}, nil
 }
-func (*countingTokens) PatchToken(context.Context, string, string, string, TokenPatch) *status.Error {
+func (*countingTokens) PatchToken(context.Context, string, string, string, TokenPatch, TokensReceiverPatchTokenOpts) *status.Error {
 	return nil
 }
 
-func (c *countingTokens) PutToken(context.Context, string, string, string, Token) *status.Error {
+func (c *countingTokens) PutToken(context.Context, string, string, string, Token, TokensReceiverPutTokenOpts) *status.Error {
 	c.puts++
 	return nil
 }
