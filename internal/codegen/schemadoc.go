@@ -21,7 +21,7 @@ func genSchemaDoc(schemasDir, pkg string, cfg *config) {
 			if skipSchemas[ns.Name] {
 				continue
 			}
-			defs[ns.Name] = schemaToJSON(ns.Sch)
+			defs[ns.Name] = schemaToJSONNamed(ns.Name, ns.Sch)
 		}
 	}
 	root := map[string]any{
@@ -37,6 +37,23 @@ func genSchemaDoc(schemasDir, pkg string, cfg *config) {
 
 	writeGoFile(filepath.Join(pkg, "schema.go"), []byte(schemaGoSrc(pkg)))
 	fmt.Printf("generated %s\n", filepath.Join(pkg, "schema.go"))
+}
+
+// schemaToJSONNamed is schemaToJSON for a top-level definition. In a PATCH
+// object every optional property may also be null, which clears the field.
+func schemaToJSONNamed(name string, s *jsonSchema) map[string]any {
+	m := schemaToJSON(s)
+	props, _ := m["properties"].(map[string]any)
+	if !isPatchSchema(name) || props == nil {
+		return m
+	}
+	req := toSet(s.Required)
+	for pn, ps := range props {
+		if !req[pn] {
+			props[pn] = map[string]any{"anyOf": []any{ps, map[string]any{"type": "null"}}}
+		}
+	}
+	return m
 }
 
 // schemaToJSON converts a parsed OpenAPI schema to a JSON-Schema (2020-12) value,

@@ -3,6 +3,7 @@
 package v211
 
 import (
+	"github.com/shiv3/gocpi/core"
 	"github.com/shiv3/gocpi/core/types"
 )
 
@@ -30,17 +31,17 @@ type Session struct {
 
 // SessionPatch: Partial Session object for PATCH. MUST contain last_updated.
 type SessionPatch struct {
-	EndDateTime            *types.DateTime  `json:"end_date_time,omitempty"`
-	Kwh                    *types.Number    `json:"kwh,omitempty"`
-	CDRToken               *CdrToken        `json:"cdr_token,omitempty"`
-	AuthMethod             *AuthMethod      `json:"auth_method,omitempty"`
-	AuthorizationReference *string          `json:"authorization_reference,omitempty" validate:"omitempty,max=36"`
-	MeterID                *string          `json:"meter_id,omitempty" validate:"omitempty,max=255"`
-	Currency               *string          `json:"currency,omitempty" validate:"omitempty,max=3"`
-	ChargingPeriods        []ChargingPeriod `json:"charging_periods,omitempty"`
-	TotalCost              *Price           `json:"total_cost,omitempty"`
-	Status                 *SessionStatus   `json:"status,omitempty"`
-	LastUpdated            types.DateTime   `json:"last_updated" validate:"required"`
+	EndDateTime            types.Nullable[types.DateTime]   `json:"end_date_time,omitzero"`
+	Kwh                    types.Nullable[types.Number]     `json:"kwh,omitzero"`
+	CDRToken               types.Nullable[CdrToken]         `json:"cdr_token,omitzero"`
+	AuthMethod             types.Nullable[AuthMethod]       `json:"auth_method,omitzero"`
+	AuthorizationReference types.Nullable[string]           `json:"authorization_reference,omitzero" validate:"omitempty,max=36"`
+	MeterID                types.Nullable[string]           `json:"meter_id,omitzero" validate:"omitempty,max=255"`
+	Currency               types.Nullable[string]           `json:"currency,omitzero" validate:"omitempty,max=3"`
+	ChargingPeriods        types.Nullable[[]ChargingPeriod] `json:"charging_periods,omitzero"`
+	TotalCost              types.Nullable[Price]            `json:"total_cost,omitzero"`
+	Status                 types.Nullable[SessionStatus]    `json:"status,omitzero"`
+	LastUpdated            types.DateTime                   `json:"last_updated" validate:"required"`
 }
 
 // SessionStatus: The status of a charging session.
@@ -53,3 +54,17 @@ const (
 	SessionStatusPending     SessionStatus = "PENDING"
 	SessionStatusReservation SessionStatus = "RESERVATION"
 )
+
+// Make `validate` tags on Nullable PATCH fields apply to the held value.
+func init() {
+	core.RegisterNullable(
+		types.Nullable[AuthMethod]{},
+		types.Nullable[CdrToken]{},
+		types.Nullable[Price]{},
+		types.Nullable[SessionStatus]{},
+		types.Nullable[[]ChargingPeriod]{},
+		types.Nullable[string]{},
+		types.Nullable[types.DateTime]{},
+		types.Nullable[types.Number]{},
+	)
+}

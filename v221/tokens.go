@@ -3,6 +3,7 @@
 package v221
 
 import (
+	"github.com/shiv3/gocpi/core"
 	"github.com/shiv3/gocpi/core/types"
 )
 
@@ -29,20 +30,20 @@ type Token struct {
 // TokenPatch: Partial Token object for PATCH requests. Only fields present will be updated.
 // The last_updated field is required.
 type TokenPatch struct {
-	CountryCode        *string         `json:"country_code,omitempty" validate:"omitempty,len=2"`
-	PartyID            *string         `json:"party_id,omitempty" validate:"omitempty,len=3"`
-	UID                *string         `json:"uid,omitempty" validate:"omitempty,max=36"`
-	Type               *TokenType      `json:"type,omitempty"`
-	ContractID         *string         `json:"contract_id,omitempty" validate:"omitempty,max=36"`
-	VisualNumber       *string         `json:"visual_number,omitempty" validate:"omitempty,max=64"`
-	Issuer             *string         `json:"issuer,omitempty" validate:"omitempty,max=64"`
-	GroupID            *string         `json:"group_id,omitempty" validate:"omitempty,max=36"`
-	Valid              *bool           `json:"valid,omitempty"`
-	Whitelist          *WhitelistType  `json:"whitelist,omitempty"`
-	Language           *string         `json:"language,omitempty" validate:"omitempty,len=2"`
-	DefaultProfileType *ProfileType    `json:"default_profile_type,omitempty"`
-	EnergyContract     *EnergyContract `json:"energy_contract,omitempty"`
-	LastUpdated        types.DateTime  `json:"last_updated" validate:"required"`
+	CountryCode        types.Nullable[string]         `json:"country_code,omitzero" validate:"omitempty,len=2"`
+	PartyID            types.Nullable[string]         `json:"party_id,omitzero" validate:"omitempty,len=3"`
+	UID                types.Nullable[string]         `json:"uid,omitzero" validate:"omitempty,max=36"`
+	Type               types.Nullable[TokenType]      `json:"type,omitzero"`
+	ContractID         types.Nullable[string]         `json:"contract_id,omitzero" validate:"omitempty,max=36"`
+	VisualNumber       types.Nullable[string]         `json:"visual_number,omitzero" validate:"omitempty,max=64"`
+	Issuer             types.Nullable[string]         `json:"issuer,omitzero" validate:"omitempty,max=64"`
+	GroupID            types.Nullable[string]         `json:"group_id,omitzero" validate:"omitempty,max=36"`
+	Valid              types.Nullable[bool]           `json:"valid,omitzero"`
+	Whitelist          types.Nullable[WhitelistType]  `json:"whitelist,omitzero"`
+	Language           types.Nullable[string]         `json:"language,omitzero" validate:"omitempty,len=2"`
+	DefaultProfileType types.Nullable[ProfileType]    `json:"default_profile_type,omitzero"`
+	EnergyContract     types.Nullable[EnergyContract] `json:"energy_contract,omitzero"`
+	LastUpdated        types.DateTime                 `json:"last_updated" validate:"required"`
 }
 
 // AuthorizationInfo: Contains information about the authorization, if the Token is allowed to charge and optionally which EVSEs are allowed to be used.
@@ -96,3 +97,15 @@ const (
 	WhitelistTypeAllowedOffline WhitelistType = "ALLOWED_OFFLINE"
 	WhitelistTypeNever          WhitelistType = "NEVER"
 )
+
+// Make `validate` tags on Nullable PATCH fields apply to the held value.
+func init() {
+	core.RegisterNullable(
+		types.Nullable[EnergyContract]{},
+		types.Nullable[ProfileType]{},
+		types.Nullable[TokenType]{},
+		types.Nullable[WhitelistType]{},
+		types.Nullable[bool]{},
+		types.Nullable[string]{},
+	)
+}

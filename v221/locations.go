@@ -3,6 +3,7 @@
 package v221
 
 import (
+	"github.com/shiv3/gocpi/core"
 	"github.com/shiv3/gocpi/core/types"
 )
 
@@ -41,29 +42,29 @@ type Location struct {
 
 // LocationPatch: Partial Location object for PATCH requests. Only fields present will be updated. The last_updated field is required.
 type LocationPatch struct {
-	Publish            *bool                   `json:"publish,omitempty"`
-	PublishAllowedTo   []PublishTokenType      `json:"publish_allowed_to,omitempty"`
-	Name               *string                 `json:"name,omitempty" validate:"omitempty,max=255"`
-	Address            *string                 `json:"address,omitempty" validate:"omitempty,max=45"`
-	City               *string                 `json:"city,omitempty" validate:"omitempty,max=45"`
-	PostalCode         *string                 `json:"postal_code,omitempty" validate:"omitempty,max=10"`
-	State              *string                 `json:"state,omitempty" validate:"omitempty,max=20"`
-	Country            *string                 `json:"country,omitempty" validate:"omitempty,len=3"`
-	Coordinates        *GeoLocation            `json:"coordinates,omitempty"`
-	RelatedLocations   []AdditionalGeoLocation `json:"related_locations,omitempty"`
-	ParkingType        *ParkingType            `json:"parking_type,omitempty"`
-	Evses              []EVSE                  `json:"evses,omitempty"`
-	Directions         []DisplayText           `json:"directions,omitempty"`
-	Operator           *BusinessDetails        `json:"operator,omitempty"`
-	Suboperator        *BusinessDetails        `json:"suboperator,omitempty"`
-	Owner              *BusinessDetails        `json:"owner,omitempty"`
-	Facilities         []Facility              `json:"facilities,omitempty"`
-	TimeZone           *string                 `json:"time_zone,omitempty" validate:"omitempty,max=255"`
-	OpeningTimes       *Hours                  `json:"opening_times,omitempty"`
-	ChargingWhenClosed *bool                   `json:"charging_when_closed,omitempty"`
-	Images             []Image                 `json:"images,omitempty"`
-	EnergyMix          *EnergyMix              `json:"energy_mix,omitempty"`
-	LastUpdated        types.DateTime          `json:"last_updated" validate:"required"`
+	Publish            types.Nullable[bool]                    `json:"publish,omitzero"`
+	PublishAllowedTo   types.Nullable[[]PublishTokenType]      `json:"publish_allowed_to,omitzero"`
+	Name               types.Nullable[string]                  `json:"name,omitzero" validate:"omitempty,max=255"`
+	Address            types.Nullable[string]                  `json:"address,omitzero" validate:"omitempty,max=45"`
+	City               types.Nullable[string]                  `json:"city,omitzero" validate:"omitempty,max=45"`
+	PostalCode         types.Nullable[string]                  `json:"postal_code,omitzero" validate:"omitempty,max=10"`
+	State              types.Nullable[string]                  `json:"state,omitzero" validate:"omitempty,max=20"`
+	Country            types.Nullable[string]                  `json:"country,omitzero" validate:"omitempty,len=3"`
+	Coordinates        types.Nullable[GeoLocation]             `json:"coordinates,omitzero"`
+	RelatedLocations   types.Nullable[[]AdditionalGeoLocation] `json:"related_locations,omitzero"`
+	ParkingType        types.Nullable[ParkingType]             `json:"parking_type,omitzero"`
+	Evses              types.Nullable[[]EVSE]                  `json:"evses,omitzero"`
+	Directions         types.Nullable[[]DisplayText]           `json:"directions,omitzero"`
+	Operator           types.Nullable[BusinessDetails]         `json:"operator,omitzero"`
+	Suboperator        types.Nullable[BusinessDetails]         `json:"suboperator,omitzero"`
+	Owner              types.Nullable[BusinessDetails]         `json:"owner,omitzero"`
+	Facilities         types.Nullable[[]Facility]              `json:"facilities,omitzero"`
+	TimeZone           types.Nullable[string]                  `json:"time_zone,omitzero" validate:"omitempty,max=255"`
+	OpeningTimes       types.Nullable[Hours]                   `json:"opening_times,omitzero"`
+	ChargingWhenClosed types.Nullable[bool]                    `json:"charging_when_closed,omitzero"`
+	Images             types.Nullable[[]Image]                 `json:"images,omitzero"`
+	EnergyMix          types.Nullable[EnergyMix]               `json:"energy_mix,omitzero"`
+	LastUpdated        types.DateTime                          `json:"last_updated" validate:"required"`
 }
 
 // EVSE: The EVSE object describes the part that controls the power supply to a single EV in a single session.
@@ -89,18 +90,18 @@ type EVSE struct {
 
 // EVSEPatch: Partial EVSE object for PATCH requests. Only fields present will be updated. The last_updated field is required.
 type EVSEPatch struct {
-	EVSEID              *string              `json:"evse_id,omitempty" validate:"omitempty,max=48"`
-	Status              *Status              `json:"status,omitempty"`
-	StatusSchedule      []StatusSchedule     `json:"status_schedule,omitempty"`
-	Capabilities        []Capability         `json:"capabilities,omitempty"`
-	Connectors          []Connector          `json:"connectors,omitempty"`
-	FloorLevel          *string              `json:"floor_level,omitempty" validate:"omitempty,max=4"`
-	Coordinates         *GeoLocation         `json:"coordinates,omitempty"`
-	PhysicalReference   *string              `json:"physical_reference,omitempty" validate:"omitempty,max=16"`
-	Directions          []DisplayText        `json:"directions,omitempty"`
-	ParkingRestrictions []ParkingRestriction `json:"parking_restrictions,omitempty"`
-	Images              []Image              `json:"images,omitempty"`
-	LastUpdated         types.DateTime       `json:"last_updated" validate:"required"`
+	EVSEID              types.Nullable[string]               `json:"evse_id,omitzero" validate:"omitempty,max=48"`
+	Status              types.Nullable[Status]               `json:"status,omitzero"`
+	StatusSchedule      types.Nullable[[]StatusSchedule]     `json:"status_schedule,omitzero"`
+	Capabilities        types.Nullable[[]Capability]         `json:"capabilities,omitzero"`
+	Connectors          types.Nullable[[]Connector]          `json:"connectors,omitzero"`
+	FloorLevel          types.Nullable[string]               `json:"floor_level,omitzero" validate:"omitempty,max=4"`
+	Coordinates         types.Nullable[GeoLocation]          `json:"coordinates,omitzero"`
+	PhysicalReference   types.Nullable[string]               `json:"physical_reference,omitzero" validate:"omitempty,max=16"`
+	Directions          types.Nullable[[]DisplayText]        `json:"directions,omitzero"`
+	ParkingRestrictions types.Nullable[[]ParkingRestriction] `json:"parking_restrictions,omitzero"`
+	Images              types.Nullable[[]Image]              `json:"images,omitzero"`
+	LastUpdated         types.DateTime                       `json:"last_updated" validate:"required"`
 }
 
 // Connector: A Connector is the socket or cable and plug available for the EV to use.
@@ -121,15 +122,15 @@ type Connector struct {
 
 // ConnectorPatch: Partial Connector object for PATCH requests. Only fields present will be updated. The last_updated field is required.
 type ConnectorPatch struct {
-	Standard           *ConnectorType   `json:"standard,omitempty"`
-	Format             *ConnectorFormat `json:"format,omitempty"`
-	PowerType          *PowerType       `json:"power_type,omitempty"`
-	MaxVoltage         *int             `json:"max_voltage,omitempty"`
-	MaxAmperage        *int             `json:"max_amperage,omitempty"`
-	MaxElectricPower   *int             `json:"max_electric_power,omitempty"`
-	TariffIds          []string         `json:"tariff_ids,omitempty"`
-	TermsAndConditions *string          `json:"terms_and_conditions,omitempty"`
-	LastUpdated        types.DateTime   `json:"last_updated" validate:"required"`
+	Standard           types.Nullable[ConnectorType]   `json:"standard,omitzero"`
+	Format             types.Nullable[ConnectorFormat] `json:"format,omitzero"`
+	PowerType          types.Nullable[PowerType]       `json:"power_type,omitzero"`
+	MaxVoltage         types.Nullable[int]             `json:"max_voltage,omitzero"`
+	MaxAmperage        types.Nullable[int]             `json:"max_amperage,omitzero"`
+	MaxElectricPower   types.Nullable[int]             `json:"max_electric_power,omitzero"`
+	TariffIds          types.Nullable[[]string]        `json:"tariff_ids,omitzero"`
+	TermsAndConditions types.Nullable[string]          `json:"terms_and_conditions,omitzero"`
+	LastUpdated        types.DateTime                  `json:"last_updated" validate:"required"`
 }
 
 // AdditionalGeoLocation: This class defines an additional geo location that is relevant for the Charge Point. The geodetic system to be used is WGS 84.
@@ -377,3 +378,32 @@ const (
 	EnvironmentalImpactCategoryNuclearWaste  EnvironmentalImpactCategory = "NUCLEAR_WASTE"
 	EnvironmentalImpactCategoryCarbonDioxide EnvironmentalImpactCategory = "CARBON_DIOXIDE"
 )
+
+// Make `validate` tags on Nullable PATCH fields apply to the held value.
+func init() {
+	core.RegisterNullable(
+		types.Nullable[BusinessDetails]{},
+		types.Nullable[ConnectorFormat]{},
+		types.Nullable[ConnectorType]{},
+		types.Nullable[EnergyMix]{},
+		types.Nullable[GeoLocation]{},
+		types.Nullable[Hours]{},
+		types.Nullable[ParkingType]{},
+		types.Nullable[PowerType]{},
+		types.Nullable[Status]{},
+		types.Nullable[[]AdditionalGeoLocation]{},
+		types.Nullable[[]Capability]{},
+		types.Nullable[[]Connector]{},
+		types.Nullable[[]DisplayText]{},
+		types.Nullable[[]EVSE]{},
+		types.Nullable[[]Facility]{},
+		types.Nullable[[]Image]{},
+		types.Nullable[[]ParkingRestriction]{},
+		types.Nullable[[]PublishTokenType]{},
+		types.Nullable[[]StatusSchedule]{},
+		types.Nullable[[]string]{},
+		types.Nullable[bool]{},
+		types.Nullable[int]{},
+		types.Nullable[string]{},
+	)
+}
