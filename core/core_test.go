@@ -2,7 +2,9 @@ package core
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
+	"net/http/httptest"
 	"net/url"
 	"testing"
 	"time"
@@ -178,4 +180,38 @@ func TestDecodeError(t *testing.T) {
 	var se *status.Error
 	require.ErrorAs(t, err, &se)
 	require.Equal(t, status.InvalidParameters, se.Code)
+}
+
+func TestResponseDataOmitZero(t *testing.T) {
+	type item struct {
+		A int `json:"a"`
+	}
+	cases := []struct {
+		name     string
+		write    func(w http.ResponseWriter)
+		wantData string // "" means the data key must be absent
+	}{
+		{"empty struct", func(w http.ResponseWriter) { _ = WriteResponse(w, 200, struct{}{}, status.Success, "") }, ""},
+		{"nil slice", func(w http.ResponseWriter) { _ = WriteResponse(w, 200, []item(nil), status.Success, "") }, ""},
+		{"nil pointer", func(w http.ResponseWriter) { _ = WriteResponse(w, 200, (*item)(nil), status.Success, "") }, ""},
+		{"empty slice", func(w http.ResponseWriter) { _ = WriteResponse(w, 200, []item{}, status.Success, "") }, "[]"},
+		{"EmptyIfNil", func(w http.ResponseWriter) { _ = WriteResponse(w, 200, EmptyIfNil([]item(nil)), status.Success, "") }, "[]"},
+		{"non-empty slice", func(w http.ResponseWriter) { _ = WriteResponse(w, 200, []item{{A: 1}}, status.Success, "") }, `[{"a":1}]`},
+		{"non-zero struct", func(w http.ResponseWriter) { _ = WriteResponse(w, 200, item{A: 2}, status.Success, "") }, `{"a":2}`},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			rec := httptest.NewRecorder()
+			tc.write(rec)
+			var raw map[string]json.RawMessage
+			require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &raw))
+			data, present := raw["data"]
+			if tc.wantData == "" {
+				require.False(t, present, "body: %s", rec.Body.String())
+				return
+			}
+			require.True(t, present)
+			require.JSONEq(t, tc.wantData, string(data))
+		})
+	}
 }

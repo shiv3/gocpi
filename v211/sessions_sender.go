@@ -69,6 +69,6 @@ func RegisterSessionsSender(mux *core.Mux, basePath string, h SessionsSenderHand
 		if page.NextURL != "" {
 			w.Header().Set("Link", "<"+page.NextURL+">; rel=\"next\"")
 		}
-		_ = core.WriteResponse(w, http.StatusOK, page.Items, status.Success, "")
+		_ = core.WriteResponse(w, http.StatusOK, core.EmptyIfNil(page.Items), status.Success, "")
 	})
 }

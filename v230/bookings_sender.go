@@ -124,7 +124,7 @@ func RegisterBookingsSender(mux *core.Mux, basePath string, h BookingsSenderHand
 		if page.NextURL != "" {
 			w.Header().Set("Link", "<"+page.NextURL+">; rel=\"next\"")
 		}
-		_ = core.WriteResponse(w, http.StatusOK, page.Items, status.Success, "")
+		_ = core.WriteResponse(w, http.StatusOK, core.EmptyIfNil(page.Items), status.Success, "")
 	})
 	mux.Handle(http.MethodGet, base+"/booking_locations/{booking_location_id}", func(w http.ResponseWriter, r *http.Request) {
 		data, herr := h.GetBookingLocation(r.Context(), r.PathValue("booking_location_id"))
@@ -160,7 +160,7 @@ func RegisterBookingsSender(mux *core.Mux, basePath string, h BookingsSenderHand
 		if page.NextURL != "" {
 			w.Header().Set("Link", "<"+page.NextURL+">; rel=\"next\"")
 		}
-		_ = core.WriteResponse(w, http.StatusOK, page.Items, status.Success, "")
+		_ = core.WriteResponse(w, http.StatusOK, core.EmptyIfNil(page.Items), status.Success, "")
 	})
 	mux.Handle(http.MethodPost, base, func(w http.ResponseWriter, r *http.Request) {
 		var body BookingRequest

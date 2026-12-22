@@ -16,8 +16,13 @@ import (
 
 // Response is the standard OCPI response envelope (OCPI 2.2.1 §4.1.7). Every OCPI
 // HTTP response wraps its payload in this structure.
+//
+// Data uses the omitzero tag: a zero Data (nil slice, nil pointer, nil map,
+// struct{}{}) is left out of the JSON, which is how operations without a
+// payload answer. An empty but non-nil slice is kept and encoded as [], so
+// list endpoints can answer "no results" with "data":[] (see EmptyIfNil).
 type Response[T any] struct {
-	Data          T         `json:"data,omitempty"`
+	Data          T         `json:"data,omitzero"`
 	StatusCode    int       `json:"status_code"`
 	StatusMessage string    `json:"status_message,omitempty"`
 	Timestamp     time.Time `json:"timestamp"`
@@ -56,6 +61,15 @@ func Decode[T any](resp *http.Response) (Response[T], error) {
 	default:
 		return out, nil
 	}
+}
+
+// EmptyIfNil returns s, or an empty non-nil slice when s is nil, so that a list
+// response without items is encoded as "data":[] rather than omitting data.
+func EmptyIfNil[T any](s []T) []T {
+	if s == nil {
+		return []T{}
+	}
+	return s
 }
 
 // WriteResponse writes the OCPI envelope (data + status_code + status_message +
