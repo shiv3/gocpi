@@ -1,5 +1,23 @@
 # Contributing
 
+## Opening a pull request
+
+You do not need write access to this repository. Fork it, push a branch to
+your fork, and open the pull request against `main`:
+
+1. Fork `shiv3/gocpi` with the GitHub button, or run
+   `gh repo fork shiv3/gocpi --clone`.
+2. Create a branch in your fork.
+3. Run `make generate`, `make test` and `make lint` before pushing (see
+   [Development](#development)); CI fails if generated code drifts.
+4. Open the pull request with `gh pr create --repo shiv3/gocpi` or from the
+   GitHub UI.
+
+Small, focused pull requests that link an issue are welcome. Commit messages
+follow [Conventional Commits](https://www.conventionalcommits.org/), as in
+the history, for example `fix(core): ...` or `feat(types): ...` (`!` marks a
+breaking change).
+
 ## Development
 
 - `make generate` — regenerate the `v211` (OCPI 2.1.1), `v221` (OCPI 2.2.1),
