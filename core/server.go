@@ -169,7 +169,8 @@ func WithTokenStore(ts TokenStore) ServerOption { return func(s *Server) { s.tok
 // pattern contains both {country_code} and {party_id} path wildcards (for
 // example PUT /tokens/{country_code}/{party_id}/{token_uid}) is answered with
 // HTTP 403 and OCPI status 2001 unless those path values equal, ignoring case
-// (OCPI CiString), the CountryCode and PartyID of the authenticated Party. This
+// (OCPI CiString), the CountryCode and PartyID of the authenticated Party, or of one of its
+// Identities (a token may cover several credentials roles). This
 // stops partner A from pushing objects that belong to partner B.
 //
 // Hubs and proxies authenticate one connected party but legitimately forward
@@ -250,9 +251,18 @@ func hasPartyPathWildcards(pattern string) bool {
 }
 
 // partyMatchesPath compares the request's {country_code}/{party_id} path values
-// with the party's CountryCode and PartyID, ignoring case. Party.Roles holds only
-// role names, not per-role identities, so the party's own pair is what counts.
+// with the party's primary pair and each of its Identities, ignoring case. It
+// fails closed: no match means false. Party.Roles holds role names only and plays
+// no part.
 func partyMatchesPath(p Party, r *http.Request) bool {
-	return strings.EqualFold(r.PathValue("country_code"), p.CountryCode) &&
-		strings.EqualFold(r.PathValue("party_id"), p.PartyID)
+	cc, pid := r.PathValue("country_code"), r.PathValue("party_id")
+	if strings.EqualFold(cc, p.CountryCode) && strings.EqualFold(pid, p.PartyID) {
+		return true
+	}
+	for _, id := range p.Identities {
+		if strings.EqualFold(cc, id.CountryCode) && strings.EqualFold(pid, id.PartyID) {
+			return true
+		}
+	}
+	return false
 }

@@ -21,7 +21,7 @@ func (m mapStore) Lookup(_ context.Context, token string) (Party, bool, error) {
 func partyPathServer(t *testing.T, calls *int, opts ...ServerOption) http.Handler {
 	t.Helper()
 	store := mapStore{
-		"tok-a": {CountryCode: "NL", PartyID: "TNM", Roles: []string{"CPO"}},
+		"tok-a": {CountryCode: "NL", PartyID: "TNM", Roles: []string{"CPO"}, Identities: []PartyIdentity{{CountryCode: "NL", PartyID: "EMP"}, {CountryCode: "BE", PartyID: "ABC"}}},
 	}
 	opts = append([]ServerOption{WithTokenStore(store)}, opts...)
 	srv := NewServer(opts...)
@@ -67,6 +67,17 @@ func TestPartyPathCheck(t *testing.T) {
 		rec := doReq(partyPathServer(t, &calls), http.MethodPut, "/tokens/NL/TNM/uid1")
 		require.Equal(t, http.StatusOK, rec.Code)
 		require.Equal(t, 1, calls)
+	})
+	t.Run("multi-role token may push under any identity but not a third", func(t *testing.T) {
+		var calls int
+		h := partyPathServer(t, &calls)
+		require.Equal(t, http.StatusOK, doReq(h, http.MethodPut, "/tokens/NL/TNM/u").Code)
+		require.Equal(t, http.StatusOK, doReq(h, http.MethodPut, "/tokens/nl/emp/u").Code)
+		require.Equal(t, http.StatusOK, doReq(h, http.MethodPut, "/tokens/BE/ABC/u").Code)
+		require.Equal(t, 3, calls)
+		require.Equal(t, http.StatusForbidden, doReq(h, http.MethodPut, "/tokens/BE/TNM/u").Code)
+		require.Equal(t, http.StatusForbidden, doReq(h, http.MethodPut, "/tokens/DE/BDO/u").Code)
+		require.Equal(t, 3, calls)
 	})
 	t.Run("case-insensitive", func(t *testing.T) {
 		var calls int
