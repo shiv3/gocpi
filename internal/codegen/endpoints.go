@@ -394,7 +394,7 @@ func (g *apiGen) emitRoute(b *bytes.Buffer, op operation) {
 		b.WriteString("\t\tw.Header().Set(\"X-Total-Count\", strconv.Itoa(page.TotalCount))\n")
 		b.WriteString("\t\tif page.Limit > 0 {\n\t\t\tw.Header().Set(\"X-Limit\", strconv.Itoa(page.Limit))\n\t\t}\n")
 		b.WriteString("\t\tif page.NextURL != \"\" {\n\t\t\tw.Header().Set(\"Link\", \"<\"+page.NextURL+\">; rel=\\\"next\\\"\")\n\t\t}\n")
-		b.WriteString("\t\t_ = core.WriteResponse(w, http.StatusOK, page.Items, status.Success, \"\")\n")
+		b.WriteString("\t\t_ = core.WriteResponse(w, http.StatusOK, core.EmptyIfNil(page.Items), status.Success, \"\")\n")
 	case op.RespType != "":
 		fmt.Fprintf(b, "\t\tdata, herr := %s\n", call)
 		b.WriteString("\t\tif herr != nil {\n\t\t\t_ = core.WriteError(w, herr)\n\t\t\treturn\n\t\t}\n")

@@ -82,7 +82,7 @@ func RegisterTokensSender(mux *core.Mux, basePath string, h TokensSenderHandler)
 		if page.NextURL != "" {
 			w.Header().Set("Link", "<"+page.NextURL+">; rel=\"next\"")
 		}
-		_ = core.WriteResponse(w, http.StatusOK, page.Items, status.Success, "")
+		_ = core.WriteResponse(w, http.StatusOK, core.EmptyIfNil(page.Items), status.Success, "")
 	})
 	mux.Handle(http.MethodPost, base+"/{token_uid}/authorize", func(w http.ResponseWriter, r *http.Request) {
 		var body LocationReferences

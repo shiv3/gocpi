@@ -105,7 +105,7 @@ func RegisterLocationsSender(mux *core.Mux, basePath string, h LocationsSenderHa
 		if page.NextURL != "" {
 			w.Header().Set("Link", "<"+page.NextURL+">; rel=\"next\"")
 		}
-		_ = core.WriteResponse(w, http.StatusOK, page.Items, status.Success, "")
+		_ = core.WriteResponse(w, http.StatusOK, core.EmptyIfNil(page.Items), status.Success, "")
 	})
 	mux.Handle(http.MethodGet, base+"/{location_id}", func(w http.ResponseWriter, r *http.Request) {
 		data, herr := h.GetLocation(r.Context(), r.PathValue("location_id"))

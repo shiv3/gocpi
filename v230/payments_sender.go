@@ -156,7 +156,7 @@ func RegisterPaymentsSender(mux *core.Mux, basePath string, h PaymentsSenderHand
 		if page.NextURL != "" {
 			w.Header().Set("Link", "<"+page.NextURL+">; rel=\"next\"")
 		}
-		_ = core.WriteResponse(w, http.StatusOK, page.Items, status.Success, "")
+		_ = core.WriteResponse(w, http.StatusOK, core.EmptyIfNil(page.Items), status.Success, "")
 	})
 	mux.Handle(http.MethodGet, base+"/terminals/{terminal_id}", func(w http.ResponseWriter, r *http.Request) {
 		data, herr := h.GetTerminal(r.Context(), r.PathValue("terminal_id"))
@@ -227,7 +227,7 @@ func RegisterPaymentsSender(mux *core.Mux, basePath string, h PaymentsSenderHand
 		if page.NextURL != "" {
 			w.Header().Set("Link", "<"+page.NextURL+">; rel=\"next\"")
 		}
-		_ = core.WriteResponse(w, http.StatusOK, page.Items, status.Success, "")
+		_ = core.WriteResponse(w, http.StatusOK, core.EmptyIfNil(page.Items), status.Success, "")
 	})
 	mux.Handle(http.MethodGet, base+"/financial-advice-confirmations/{financial_advice_confirmation_id}", func(w http.ResponseWriter, r *http.Request) {
 		data, herr := h.GetFinancialAdviceConfirmation(r.Context(), r.PathValue("financial_advice_confirmation_id"))
