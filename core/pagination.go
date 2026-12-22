@@ -8,6 +8,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/shiv3/gocpi/core/types"
 )
 
 // Page is a single page of a paginated OCPI list response, together with the
@@ -28,14 +30,15 @@ type PageOpts struct {
 }
 
 // Query renders the options as URL query parameters (date_from, date_to, offset,
-// limit), omitting unset fields.
+// limit), omitting unset fields. Dates are written as types.DateTime does (UTC,
+// "Z" suffix).
 func (o PageOpts) Query() url.Values {
 	q := url.Values{}
 	if o.DateFrom != nil {
-		q.Set("date_from", o.DateFrom.UTC().Format(time.RFC3339))
+		q.Set("date_from", types.NewDateTime(*o.DateFrom).String())
 	}
 	if o.DateTo != nil {
-		q.Set("date_to", o.DateTo.UTC().Format(time.RFC3339))
+		q.Set("date_to", types.NewDateTime(*o.DateTo).String())
 	}
 	if o.Offset != nil {
 		q.Set("offset", strconv.Itoa(*o.Offset))
@@ -54,21 +57,25 @@ type PageReq struct {
 	Limit    int
 }
 
-// ParsePageReq parses pagination parameters from q.
+// ParsePageReq parses pagination parameters from q. date_from and date_to follow
+// the OCPI DateTime rules of types.ParseDateTime: a zone-less value is read as
+// UTC, and the result is always in UTC.
 func ParsePageReq(q url.Values) (PageReq, error) {
 	var pr PageReq
 	if v := q.Get("date_from"); v != "" {
-		t, err := time.Parse(time.RFC3339, v)
+		d, err := types.ParseDateTime(v)
 		if err != nil {
 			return PageReq{}, fmt.Errorf("core: invalid date_from: %w", err)
 		}
+		t := d.Time
 		pr.DateFrom = &t
 	}
 	if v := q.Get("date_to"); v != "" {
-		t, err := time.Parse(time.RFC3339, v)
+		d, err := types.ParseDateTime(v)
 		if err != nil {
 			return PageReq{}, fmt.Errorf("core: invalid date_to: %w", err)
 		}
+		t := d.Time
 		pr.DateTo = &t
 	}
 	if v := q.Get("offset"); v != "" {
