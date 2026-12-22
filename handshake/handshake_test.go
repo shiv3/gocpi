@@ -1,10 +1,19 @@
 package handshake
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"log/slog"
+	"net/http"
+	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/shiv3/gocpi/core"
+	"github.com/shiv3/gocpi/core/status"
 	"github.com/shiv3/gocpi/core/transport"
 	"github.com/shiv3/gocpi/v221"
 	"github.com/stretchr/testify/require"
@@ -88,4 +97,183 @@ func TestRegistrationLoopback(t *testing.T) {
 	require.Len(t, received.Roles, 1)
 	require.Equal(t, "AAA", received.Roles[0].PartyID)
 	require.Equal(t, v221.RoleEmsp, received.Roles[0].Role)
+}
+
+func testServer(t *testing.T, cfg ServerConfig, versions ...v221.Version) *core.Server {
+	t.Helper()
+	const base = "http://b.test/ocpi"
+	cfg.BaseURL = base
+	if versions == nil {
+		versions = []v221.Version{{Version: v221.VersionNumber221, URL: base + "/2.2.1"}}
+	}
+	cfg.Versions = versions
+	cfg.Details = func(v v221.VersionNumber) (v221.VersionDetails, bool) {
+		return v221.VersionDetails{Version: v, Endpoints: []v221.Endpoint{{
+			Identifier: v221.ModuleIDCredentials,
+			Role:       v221.InterfaceRoleReceiver,
+			URL:        base + "/" + string(v) + "/credentials",
+		}}}, true
+	}
+	srv := core.NewServer(core.WithBaseURL(base))
+	require.NoError(t, Mount(srv.Mux(), cfg))
+	return srv
+}
+
+func do(t *testing.T, srv *core.Server, method, body string) (int, map[string]any, http.Header) {
+	t.Helper()
+	req := httptest.NewRequest(method, "http://b.test/ocpi/2.2.1/credentials", strings.NewReader(body))
+	rec := httptest.NewRecorder()
+	srv.Mux().ServeHTTP(rec, req)
+	var env map[string]any
+	_ = json.Unmarshal(rec.Body.Bytes(), &env)
+	return rec.Code, env, rec.Header()
+}
+
+const credBody = `{"token":"T","url":"http://a.test/ocpi/versions","roles":[]}`
+
+func TestCallbackStatusErrorPassesThrough(t *testing.T) {
+	srv := testServer(t, ServerConfig{
+		OnRegister: func(context.Context, v221.Credentials) (v221.Credentials, error) {
+			return v221.Credentials{}, fmt.Errorf("wrapped: %w", &status.Error{Code: status.GenericClientError, Message: "already registered", HTTPStatus: http.StatusMethodNotAllowed})
+		},
+	})
+	code, env, _ := do(t, srv, http.MethodPost, credBody)
+	require.Equal(t, http.StatusMethodNotAllowed, code)
+	require.EqualValues(t, 2000, env["status_code"])
+	require.Equal(t, "already registered", env["status_message"])
+
+	srv = testServer(t, ServerConfig{
+		OnRegister: func(context.Context, v221.Credentials) (v221.Credentials, error) {
+			return v221.Credentials{}, status.New(status.UnableToUseClientAPI, "cannot reach your versions")
+		},
+	})
+	code, env, _ = do(t, srv, http.MethodPost, credBody)
+	require.Equal(t, http.StatusOK, code)
+	require.EqualValues(t, 3001, env["status_code"])
+}
+
+func TestCallbackPlainErrorIsHidden(t *testing.T) {
+	var logs bytes.Buffer
+	srv := testServer(t, ServerConfig{
+		Logger: slog.New(slog.NewTextHandler(&logs, nil)),
+		OnRegister: func(context.Context, v221.Credentials) (v221.Credentials, error) {
+			return v221.Credentials{}, errors.New("db password=hunter2 failed")
+		},
+	})
+	code, env, _ := do(t, srv, http.MethodPost, credBody)
+	require.Equal(t, http.StatusInternalServerError, code)
+	require.EqualValues(t, 3000, env["status_code"])
+	require.NotContains(t, env["status_message"], "hunter2")
+	require.Contains(t, logs.String(), "hunter2")
+}
+
+func TestCredentialsMethods(t *testing.T) {
+	creds := v221.Credentials{Token: "OURS", URL: "http://b.test/ocpi/versions", Roles: []v221.CredentialsRole{}}
+	var deleted bool
+	srv := testServer(t, ServerConfig{
+		OnRegister: func(context.Context, v221.Credentials) (v221.Credentials, error) { return creds, nil },
+		OnGet:      func(context.Context) (v221.Credentials, error) { return creds, nil },
+		OnUpdate: func(_ context.Context, p v221.Credentials) (v221.Credentials, error) {
+			c := creds
+			c.Token = "ROTATED_FOR_" + p.Token
+			return c, nil
+		},
+		OnDelete: func(context.Context) error { deleted = true; return nil },
+	})
+	code, env, _ := do(t, srv, http.MethodGet, "")
+	require.Equal(t, 200, code)
+	require.Equal(t, "OURS", env["data"].(map[string]any)["token"])
+
+	code, env, _ = do(t, srv, http.MethodPut, credBody)
+	require.Equal(t, 200, code)
+	require.Equal(t, "ROTATED_FOR_T", env["data"].(map[string]any)["token"])
+
+	code, env, _ = do(t, srv, http.MethodDelete, "")
+	require.Equal(t, 200, code)
+	require.EqualValues(t, 1000, env["status_code"])
+	require.True(t, deleted)
+}
+
+func TestUnsetCallbacksAnswer405(t *testing.T) {
+	srv := testServer(t, ServerConfig{
+		OnRegister: func(context.Context, v221.Credentials) (v221.Credentials, error) { return v221.Credentials{}, nil },
+	})
+	for _, m := range []string{http.MethodGet, http.MethodPut, http.MethodDelete} {
+		code, env, h := do(t, srv, m, credBody)
+		require.Equal(t, http.StatusMethodNotAllowed, code, m)
+		require.EqualValues(t, 2000, env["status_code"], m)
+		require.Equal(t, "POST", h.Get("Allow"))
+	}
+	srv = testServer(t, ServerConfig{})
+	code, _, _ := do(t, srv, http.MethodPost, credBody)
+	require.Equal(t, http.StatusMethodNotAllowed, code)
+}
+
+func TestClientUpdateAndUnregister(t *testing.T) {
+	var deleted bool
+	srv := testServer(t, ServerConfig{
+		OnRegister: func(context.Context, v221.Credentials) (v221.Credentials, error) {
+			return v221.Credentials{Token: "T1", URL: "u", Roles: []v221.CredentialsRole{}}, nil
+		},
+		OnUpdate: func(context.Context, v221.Credentials) (v221.Credentials, error) {
+			return v221.Credentials{Token: "T2", URL: "u", Roles: []v221.CredentialsRole{}}, nil
+		},
+		OnDelete: func(context.Context) error { deleted = true; return nil },
+	})
+	c := core.NewClient(core.WithHTTPClient(transport.NewFake(srv.Handler())), core.WithToken("X"))
+	peer, err := Register(context.Background(), c, RegisterRequest{PeerVersionsURL: "http://b.test/ocpi/versions"})
+	require.NoError(t, err)
+	u, ok := peer.CredentialsURL()
+	require.True(t, ok)
+
+	out, err := Update(context.Background(), c, u, v221.Credentials{Token: "N", URL: "x", Roles: []v221.CredentialsRole{}})
+	require.NoError(t, err)
+	require.Equal(t, "T2", out.Token)
+
+	require.NoError(t, Unregister(context.Background(), c, u))
+	require.True(t, deleted)
+
+	// Unset OnGet surfaces as an error carrying the 405.
+	srv2 := testServer(t, ServerConfig{})
+	c2 := core.NewClient(core.WithHTTPClient(transport.NewFake(srv2.Handler())), core.WithToken("X"))
+	err = Unregister(context.Background(), c2, u)
+	var se *status.Error
+	require.ErrorAs(t, err, &se)
+	require.Equal(t, http.StatusMethodNotAllowed, se.HTTPStatus)
+}
+
+func TestCompareVersions(t *testing.T) {
+	require.Equal(t, 1, CompareVersions("2.2.1", "2.1.1"))
+	require.Equal(t, 1, CompareVersions("2.3.0", "2.2.1"))
+	require.Equal(t, 1, CompareVersions("2.10", "2.9"))
+	require.Equal(t, 0, CompareVersions("2.2", "2.2.0"))
+	require.Equal(t, -1, CompareVersions("2.1.1", "2.2"))
+	require.Equal(t, -1, CompareVersions("bogus", "2.0"))
+}
+
+func TestVersionNegotiation(t *testing.T) {
+	const base = "http://b.test/ocpi"
+	versions := []v221.Version{
+		{Version: "2.1.1", URL: base + "/2.1.1"},
+		{Version: "2.3.0", URL: base + "/2.3.0"},
+		{Version: "2.2.1", URL: base + "/2.2.1"},
+	}
+	srv := testServer(t, ServerConfig{}, versions...)
+	c := core.NewClient(core.WithHTTPClient(transport.NewFake(srv.Handler())), core.WithToken("X"))
+	ctx := context.Background()
+
+	det, err := Discover(ctx, c, base+"/versions")
+	require.NoError(t, err)
+	require.EqualValues(t, "2.3.0", det.Version)
+
+	det, err = Discover(ctx, c, base+"/versions", "2.1.1", "2.2.1")
+	require.NoError(t, err)
+	require.EqualValues(t, "2.2.1", det.Version)
+
+	det, err = Discover(ctx, c, base+"/versions", "2.1.1") // single = exact
+	require.NoError(t, err)
+	require.EqualValues(t, "2.1.1", det.Version)
+
+	_, err = Discover(ctx, c, base+"/versions", "2.0")
+	require.Error(t, err)
 }
