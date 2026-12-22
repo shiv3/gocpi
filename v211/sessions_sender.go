@@ -41,6 +41,27 @@ func (x *SessionsSenderClient) GetSessions(ctx context.Context, p core.PageOpts)
 	return core.Page[Session]{Items: out.Data, TotalCount: total, Limit: limit, NextURL: next}, nil
 }
 
+// GetSessionsNext fetches the next page of GetSessions from nextURL, the NextURL of the previous
+// page. The URL comes from the peer and is untrusted: it is resolved against the
+// client's base URL and rejected, without sending anything, unless it has the
+// same scheme and host:port (see core.ResolveSameOrigin).
+func (x *SessionsSenderClient) GetSessionsNext(ctx context.Context, nextURL string) (core.Page[Session], error) {
+	u, err := core.ResolveSameOrigin(x.base, nextURL)
+	if err != nil {
+		return core.Page[Session]{}, err
+	}
+	resp, err := x.c.Do(ctx, http.MethodGet, u, nil)
+	if err != nil {
+		return core.Page[Session]{}, err
+	}
+	out, err := core.Decode[[]Session](resp)
+	if err != nil {
+		return core.Page[Session]{}, err
+	}
+	total, limit, next := core.ParsePageHeaders(resp.Header)
+	return core.Page[Session]{Items: out.Data, TotalCount: total, Limit: limit, NextURL: next}, nil
+}
+
 // SessionsSenderHandler handles inbound Sessions sender requests.
 type SessionsSenderHandler interface {
 	GetSessions(ctx context.Context, req core.PageReq) (core.Page[Session], *status.Error)

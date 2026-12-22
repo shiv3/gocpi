@@ -56,6 +56,27 @@ func (x *BookingsSenderClient) GetBookingLocations(ctx context.Context, p core.P
 	return core.Page[BookingLocation]{Items: out.Data, TotalCount: total, Limit: limit, NextURL: next}, nil
 }
 
+// GetBookingLocationsNext fetches the next page of GetBookingLocations from nextURL, the NextURL of the previous
+// page. The URL comes from the peer and is untrusted: it is resolved against the
+// client's base URL and rejected, without sending anything, unless it has the
+// same scheme and host:port (see core.ResolveSameOrigin).
+func (x *BookingsSenderClient) GetBookingLocationsNext(ctx context.Context, nextURL string) (core.Page[BookingLocation], error) {
+	u, err := core.ResolveSameOrigin(x.base, nextURL)
+	if err != nil {
+		return core.Page[BookingLocation]{}, err
+	}
+	resp, err := x.c.Do(ctx, http.MethodGet, u, nil)
+	if err != nil {
+		return core.Page[BookingLocation]{}, err
+	}
+	out, err := core.Decode[[]BookingLocation](resp)
+	if err != nil {
+		return core.Page[BookingLocation]{}, err
+	}
+	total, limit, next := core.ParsePageHeaders(resp.Header)
+	return core.Page[BookingLocation]{Items: out.Data, TotalCount: total, Limit: limit, NextURL: next}, nil
+}
+
 func (x *BookingsSenderClient) GetBookingLocation(ctx context.Context, bookingLocationID string) (BookingLocation, error) {
 	u := x.base + "/" + "booking_locations" + "/" + url.PathEscape(bookingLocationID)
 	resp, err := x.c.Do(ctx, http.MethodGet, u, nil)
@@ -82,6 +103,27 @@ func (x *BookingsSenderClient) GetBookings(ctx context.Context, p core.PageOpts)
 	u := x.base
 	if q := p.Query().Encode(); q != "" {
 		u += "?" + q
+	}
+	resp, err := x.c.Do(ctx, http.MethodGet, u, nil)
+	if err != nil {
+		return core.Page[Booking]{}, err
+	}
+	out, err := core.Decode[[]Booking](resp)
+	if err != nil {
+		return core.Page[Booking]{}, err
+	}
+	total, limit, next := core.ParsePageHeaders(resp.Header)
+	return core.Page[Booking]{Items: out.Data, TotalCount: total, Limit: limit, NextURL: next}, nil
+}
+
+// GetBookingsNext fetches the next page of GetBookings from nextURL, the NextURL of the previous
+// page. The URL comes from the peer and is untrusted: it is resolved against the
+// client's base URL and rejected, without sending anything, unless it has the
+// same scheme and host:port (see core.ResolveSameOrigin).
+func (x *BookingsSenderClient) GetBookingsNext(ctx context.Context, nextURL string) (core.Page[Booking], error) {
+	u, err := core.ResolveSameOrigin(x.base, nextURL)
+	if err != nil {
+		return core.Page[Booking]{}, err
 	}
 	resp, err := x.c.Do(ctx, http.MethodGet, u, nil)
 	if err != nil {

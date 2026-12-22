@@ -42,6 +42,27 @@ func (x *PaymentsSenderClient) GetTerminals(ctx context.Context, p core.PageOpts
 	return core.Page[Terminal]{Items: out.Data, TotalCount: total, Limit: limit, NextURL: next}, nil
 }
 
+// GetTerminalsNext fetches the next page of GetTerminals from nextURL, the NextURL of the previous
+// page. The URL comes from the peer and is untrusted: it is resolved against the
+// client's base URL and rejected, without sending anything, unless it has the
+// same scheme and host:port (see core.ResolveSameOrigin).
+func (x *PaymentsSenderClient) GetTerminalsNext(ctx context.Context, nextURL string) (core.Page[Terminal], error) {
+	u, err := core.ResolveSameOrigin(x.base, nextURL)
+	if err != nil {
+		return core.Page[Terminal]{}, err
+	}
+	resp, err := x.c.Do(ctx, http.MethodGet, u, nil)
+	if err != nil {
+		return core.Page[Terminal]{}, err
+	}
+	out, err := core.Decode[[]Terminal](resp)
+	if err != nil {
+		return core.Page[Terminal]{}, err
+	}
+	total, limit, next := core.ParsePageHeaders(resp.Header)
+	return core.Page[Terminal]{Items: out.Data, TotalCount: total, Limit: limit, NextURL: next}, nil
+}
+
 func (x *PaymentsSenderClient) GetTerminal(ctx context.Context, terminalID string) (Terminal, error) {
 	u := x.base + "/" + "terminals" + "/" + url.PathEscape(terminalID)
 	resp, err := x.c.Do(ctx, http.MethodGet, u, nil)
@@ -97,6 +118,27 @@ func (x *PaymentsSenderClient) GetFinancialAdviceConfirmations(ctx context.Conte
 	u := x.base + "/" + "financial-advice-confirmations"
 	if q := p.Query().Encode(); q != "" {
 		u += "?" + q
+	}
+	resp, err := x.c.Do(ctx, http.MethodGet, u, nil)
+	if err != nil {
+		return core.Page[FinancialAdviceConfirmation]{}, err
+	}
+	out, err := core.Decode[[]FinancialAdviceConfirmation](resp)
+	if err != nil {
+		return core.Page[FinancialAdviceConfirmation]{}, err
+	}
+	total, limit, next := core.ParsePageHeaders(resp.Header)
+	return core.Page[FinancialAdviceConfirmation]{Items: out.Data, TotalCount: total, Limit: limit, NextURL: next}, nil
+}
+
+// GetFinancialAdviceConfirmationsNext fetches the next page of GetFinancialAdviceConfirmations from nextURL, the NextURL of the previous
+// page. The URL comes from the peer and is untrusted: it is resolved against the
+// client's base URL and rejected, without sending anything, unless it has the
+// same scheme and host:port (see core.ResolveSameOrigin).
+func (x *PaymentsSenderClient) GetFinancialAdviceConfirmationsNext(ctx context.Context, nextURL string) (core.Page[FinancialAdviceConfirmation], error) {
+	u, err := core.ResolveSameOrigin(x.base, nextURL)
+	if err != nil {
+		return core.Page[FinancialAdviceConfirmation]{}, err
 	}
 	resp, err := x.c.Do(ctx, http.MethodGet, u, nil)
 	if err != nil {

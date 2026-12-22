@@ -16,7 +16,7 @@ type Page[T any] struct {
 	Items      []T
 	TotalCount int    // X-Total-Count
 	Limit      int    // X-Limit
-	NextURL    string // Link rel="next"
+	NextURL    string // Link rel="next"; peer-controlled, fetch it only through a generated Get<X>Next method
 }
 
 // PageOpts are client-side pagination request parameters (OCPI 2.2.1 §4.1.4).
@@ -89,7 +89,10 @@ func ParsePageReq(q url.Values) (PageReq, error) {
 }
 
 // ParsePageHeaders extracts OCPI pagination metadata (X-Total-Count, X-Limit and
-// the Link rel="next" URL) from a list response's headers.
+// the Link rel="next" URL) from a list response's headers. The next URL is
+// returned exactly as the peer sent it and is untrusted: do not request it
+// with Client.Do, which would send the Authorization token to whatever host it
+// names. Use the generated Get<X>Next method, or core.CheckSameOrigin first.
 func ParsePageHeaders(h http.Header) (total, limit int, nextURL string) {
 	if v := h.Get("X-Total-Count"); v != "" {
 		total, _ = strconv.Atoi(v)
@@ -133,6 +136,12 @@ func parseNextLink(link string) string {
 // page; it is first called with "" (meaning the initial request URL) and then
 // with each page's NextURL until NextURL is empty. On error the iterator yields a
 // zero value together with the error and stops.
+//
+// NextURL comes from the peer's Link header and is untrusted. fetch must load
+// it with the generated Get<X>Next method (for example
+// client.GetLocationsNext), which refuses a URL on another origin than the
+// client's base URL, and must not pass it to Client.Do, which would attach the
+// Authorization token to whatever host the URL names.
 func Paginate[T any](fetch func(nextURL string) (Page[T], error)) iter.Seq2[T, error] {
 	return func(yield func(T, error) bool) {
 		next := ""

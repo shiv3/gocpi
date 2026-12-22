@@ -42,6 +42,27 @@ func (x *SessionsSenderClient) GetSessions(ctx context.Context, p core.PageOpts)
 	return core.Page[Session]{Items: out.Data, TotalCount: total, Limit: limit, NextURL: next}, nil
 }
 
+// GetSessionsNext fetches the next page of GetSessions from nextURL, the NextURL of the previous
+// page. The URL comes from the peer and is untrusted: it is resolved against the
+// client's base URL and rejected, without sending anything, unless it has the
+// same scheme and host:port (see core.ResolveSameOrigin).
+func (x *SessionsSenderClient) GetSessionsNext(ctx context.Context, nextURL string) (core.Page[Session], error) {
+	u, err := core.ResolveSameOrigin(x.base, nextURL)
+	if err != nil {
+		return core.Page[Session]{}, err
+	}
+	resp, err := x.c.Do(ctx, http.MethodGet, u, nil)
+	if err != nil {
+		return core.Page[Session]{}, err
+	}
+	out, err := core.Decode[[]Session](resp)
+	if err != nil {
+		return core.Page[Session]{}, err
+	}
+	total, limit, next := core.ParsePageHeaders(resp.Header)
+	return core.Page[Session]{Items: out.Data, TotalCount: total, Limit: limit, NextURL: next}, nil
+}
+
 func (x *SessionsSenderClient) PutChargingPreferences(ctx context.Context, sessionID string, body ChargingPreferences) (ChargingPreferencesResponse, error) {
 	u := x.base + "/" + url.PathEscape(sessionID) + "/" + "charging_preferences"
 	resp, err := x.c.Do(ctx, http.MethodPut, u, body)

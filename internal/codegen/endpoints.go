@@ -368,6 +368,9 @@ func (g *apiGen) emit(mod, iface string, ops []operation) []byte {
 	fmt.Fprintf(&b, "func New%s(c *core.Client, baseURL string) *%s {\n\treturn &%s{c: c, base: strings.TrimRight(baseURL, \"/\")}\n}\n\n", clientT, clientT, clientT)
 	for _, op := range ops {
 		g.emitClientMethod(&b, clientT, op)
+		if op.Paginated && op.RespList && op.Method == "http.MethodGet" {
+			g.emitNextMethod(&b, clientT, op)
+		}
 	}
 
 	fmt.Fprintf(&b, "// %s handles inbound %s %s requests.\n", handlerT, pascalWord(mod), iface)
@@ -454,6 +457,13 @@ func (g *apiGen) emitClientMethod(b *bytes.Buffer, clientT string, op operation)
 		bodyArg = "body"
 	}
 	fmt.Fprintf(b, "\tresp, err := x.c.Do(ctx, %s, u, %s)\n", op.Method, bodyArg)
+	g.emitClientDecode(b, op)
+	b.WriteString("}\n\n")
+}
+
+// emitClientDecode emits the response handling of a client method (after the
+// Do call): decode the envelope and return the typed result.
+func (g *apiGen) emitClientDecode(b *bytes.Buffer, op operation) {
 	switch {
 	case op.Location:
 		b.WriteString("\tif err != nil {\n\t\treturn \"\", err\n\t}\n")
@@ -471,6 +481,22 @@ func (g *apiGen) emitClientMethod(b *bytes.Buffer, clientT string, op operation)
 		b.WriteString("\tif err != nil {\n\t\treturn err\n\t}\n")
 		b.WriteString("\t_, err = core.Decode[any](resp)\n\treturn err\n")
 	}
+}
+
+// emitNextMethod emits Get<X>Next for a paginated GET: it follows the peer's
+// Link rel="next" URL, but only when that URL is on the client's own origin, so
+// the credentials token is never sent to another host.
+func (g *apiGen) emitNextMethod(b *bytes.Buffer, clientT string, op operation) {
+	name := methodName(op.ID) + "Next"
+	fmt.Fprintf(b, "// %s fetches the next page of %s from nextURL, the NextURL of the previous\n", name, methodName(op.ID))
+	b.WriteString("// page. The URL comes from the peer and is untrusted: it is resolved against the\n")
+	b.WriteString("// client's base URL and rejected, without sending anything, unless it has the\n")
+	b.WriteString("// same scheme and host:port (see core.ResolveSameOrigin).\n")
+	fmt.Fprintf(b, "func (x *%s) %s(ctx context.Context, nextURL string) (core.Page[%s], error) {\n", clientT, name, op.RespType)
+	b.WriteString("\tu, err := core.ResolveSameOrigin(x.base, nextURL)\n")
+	fmt.Fprintf(b, "\tif err != nil {\n\t\treturn core.Page[%s]{}, err\n\t}\n", op.RespType)
+	b.WriteString("\tresp, err := x.c.Do(ctx, http.MethodGet, u, nil)\n")
+	g.emitClientDecode(b, op)
 	b.WriteString("}\n\n")
 }
 

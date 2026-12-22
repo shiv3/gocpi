@@ -42,6 +42,27 @@ func (x *TokensSenderClient) GetTokens(ctx context.Context, p core.PageOpts) (co
 	return core.Page[Token]{Items: out.Data, TotalCount: total, Limit: limit, NextURL: next}, nil
 }
 
+// GetTokensNext fetches the next page of GetTokens from nextURL, the NextURL of the previous
+// page. The URL comes from the peer and is untrusted: it is resolved against the
+// client's base URL and rejected, without sending anything, unless it has the
+// same scheme and host:port (see core.ResolveSameOrigin).
+func (x *TokensSenderClient) GetTokensNext(ctx context.Context, nextURL string) (core.Page[Token], error) {
+	u, err := core.ResolveSameOrigin(x.base, nextURL)
+	if err != nil {
+		return core.Page[Token]{}, err
+	}
+	resp, err := x.c.Do(ctx, http.MethodGet, u, nil)
+	if err != nil {
+		return core.Page[Token]{}, err
+	}
+	out, err := core.Decode[[]Token](resp)
+	if err != nil {
+		return core.Page[Token]{}, err
+	}
+	total, limit, next := core.ParsePageHeaders(resp.Header)
+	return core.Page[Token]{Items: out.Data, TotalCount: total, Limit: limit, NextURL: next}, nil
+}
+
 func (x *TokensSenderClient) PostAuthorize(ctx context.Context, tokenUID string, body LocationReferences) (AuthorizationInfo, error) {
 	u := x.base + "/" + url.PathEscape(tokenUID) + "/" + "authorize"
 	resp, err := x.c.Do(ctx, http.MethodPost, u, body)

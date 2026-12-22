@@ -41,6 +41,27 @@ func (x *LocationsSenderClient) GetLocations(ctx context.Context, p core.PageOpt
 	return core.Page[Location]{Items: out.Data, TotalCount: total, Limit: limit, NextURL: next}, nil
 }
 
+// GetLocationsNext fetches the next page of GetLocations from nextURL, the NextURL of the previous
+// page. The URL comes from the peer and is untrusted: it is resolved against the
+// client's base URL and rejected, without sending anything, unless it has the
+// same scheme and host:port (see core.ResolveSameOrigin).
+func (x *LocationsSenderClient) GetLocationsNext(ctx context.Context, nextURL string) (core.Page[Location], error) {
+	u, err := core.ResolveSameOrigin(x.base, nextURL)
+	if err != nil {
+		return core.Page[Location]{}, err
+	}
+	resp, err := x.c.Do(ctx, http.MethodGet, u, nil)
+	if err != nil {
+		return core.Page[Location]{}, err
+	}
+	out, err := core.Decode[[]Location](resp)
+	if err != nil {
+		return core.Page[Location]{}, err
+	}
+	total, limit, next := core.ParsePageHeaders(resp.Header)
+	return core.Page[Location]{Items: out.Data, TotalCount: total, Limit: limit, NextURL: next}, nil
+}
+
 func (x *LocationsSenderClient) GetLocation(ctx context.Context, locationID string) (Location, error) {
 	u := x.base + "/" + url.PathEscape(locationID)
 	resp, err := x.c.Do(ctx, http.MethodGet, u, nil)

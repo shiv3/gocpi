@@ -41,6 +41,27 @@ func (x *CdrsSenderClient) GetCdrs(ctx context.Context, p core.PageOpts) (core.P
 	return core.Page[CDR]{Items: out.Data, TotalCount: total, Limit: limit, NextURL: next}, nil
 }
 
+// GetCdrsNext fetches the next page of GetCdrs from nextURL, the NextURL of the previous
+// page. The URL comes from the peer and is untrusted: it is resolved against the
+// client's base URL and rejected, without sending anything, unless it has the
+// same scheme and host:port (see core.ResolveSameOrigin).
+func (x *CdrsSenderClient) GetCdrsNext(ctx context.Context, nextURL string) (core.Page[CDR], error) {
+	u, err := core.ResolveSameOrigin(x.base, nextURL)
+	if err != nil {
+		return core.Page[CDR]{}, err
+	}
+	resp, err := x.c.Do(ctx, http.MethodGet, u, nil)
+	if err != nil {
+		return core.Page[CDR]{}, err
+	}
+	out, err := core.Decode[[]CDR](resp)
+	if err != nil {
+		return core.Page[CDR]{}, err
+	}
+	total, limit, next := core.ParsePageHeaders(resp.Header)
+	return core.Page[CDR]{Items: out.Data, TotalCount: total, Limit: limit, NextURL: next}, nil
+}
+
 // CdrsSenderHandler handles inbound Cdrs sender requests.
 type CdrsSenderHandler interface {
 	GetCdrs(ctx context.Context, req core.PageReq) (core.Page[CDR], *status.Error)
