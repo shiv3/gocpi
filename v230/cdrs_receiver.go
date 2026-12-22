@@ -5,6 +5,7 @@ package v230
 import (
 	"context"
 	"encoding/json"
+	"log/slog"
 	"net/http"
 	"net/url"
 	"strings"
@@ -24,14 +25,20 @@ func NewCdrsReceiverClient(c *core.Client, baseURL string) *CdrsReceiverClient {
 	return &CdrsReceiverClient{c: c, base: strings.TrimRight(baseURL, "/")}
 }
 
-func (x *CdrsReceiverClient) PostCdr(ctx context.Context, body CDR) error {
+// PostCdr returns the Location header of the 201 response (the URL of the created
+// resource); it is empty when the peer did not send one.
+func (x *CdrsReceiverClient) PostCdr(ctx context.Context, body CDR) (string, error) {
 	u := x.base
 	resp, err := x.c.Do(ctx, http.MethodPost, u, body)
 	if err != nil {
-		return err
+		return "", err
 	}
+	location := resp.Header.Get("Location")
 	_, err = core.Decode[any](resp)
-	return err
+	if err != nil {
+		return "", err
+	}
+	return location, nil
 }
 
 func (x *CdrsReceiverClient) GetCdr(ctx context.Context, cDRID string) (CDR, error) {
@@ -47,7 +54,9 @@ func (x *CdrsReceiverClient) GetCdr(ctx context.Context, cDRID string) (CDR, err
 
 // CdrsReceiverHandler handles inbound Cdrs receiver requests.
 type CdrsReceiverHandler interface {
-	PostCdr(ctx context.Context, body CDR) *status.Error
+	// PostCdr returns the URL of the created resource; the server answers 201 with it as
+	// the Location header. An empty URL is a handler bug and is answered with a 3000 error.
+	PostCdr(ctx context.Context, body CDR) (location string, herr *status.Error)
 	GetCdr(ctx context.Context, cDRID string) (CDR, *status.Error)
 }
 
@@ -62,11 +71,18 @@ func RegisterCdrsReceiver(mux *core.Mux, basePath string, h CdrsReceiverHandler)
 			_ = core.WriteError(w, status.GenericClient("invalid request body"))
 			return
 		}
-		if herr := h.PostCdr(r.Context(), body); herr != nil {
+		location, herr := h.PostCdr(r.Context(), body)
+		if herr != nil {
 			_ = core.WriteError(w, herr)
 			return
 		}
-		_ = core.WriteResponse(w, http.StatusOK, struct{}{}, status.Success, "")
+		if location == "" {
+			slog.Error("gocpi: handler PostCdr returned an empty Location; the spec requires the URL of the created resource")
+			_ = core.WriteError(w, status.GenericServer("created resource has no Location"))
+			return
+		}
+		w.Header().Set("Location", location)
+		_ = core.WriteResponse(w, http.StatusCreated, struct{}{}, status.Success, "")
 	})
 	mux.Handle(http.MethodGet, base+"/{cdr_id}", func(w http.ResponseWriter, r *http.Request) {
 		data, herr := h.GetCdr(r.Context(), r.PathValue("cdr_id"))

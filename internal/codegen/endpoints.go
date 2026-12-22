@@ -63,6 +63,9 @@ type operation struct {
 	// ReqOneOf lists the variants when the request body schema is a oneOf; ReqType
 	// is then the name of a generated sealed interface implemented by all of them.
 	ReqOneOf []string
+	// Location marks an operation whose 201 response declares a Location header:
+	// the handler returns the created resource's URL and the client returns it.
+	Location bool
 
 	// iface and module are filled in by generateAPI for naming generated types.
 	module, iface string
@@ -127,6 +130,7 @@ func parseInterface(path string) ([]operation, error) {
 			}
 			op.ReqType, op.ReqOneOf = reqBodyType(opNode)
 			op.Callback = callbackOps[op.ID]
+			op.Location = hasLocationHeader(opNode)
 			qp, err := queryParams(dir, mapGet(opNode, "parameters"))
 			if err != nil {
 				return nil, fmt.Errorf("%s %s: %w", path, op.ID, err)
@@ -213,6 +217,13 @@ func reqBodyType(opNode *yaml.Node) (string, []string) {
 		return "", names
 	}
 	return refName(mapGetVal(sch, "$ref")), nil
+}
+
+// hasLocationHeader reports whether the operation's 201 response declares a
+// Location header.
+func hasLocationHeader(opNode *yaml.Node) bool {
+	r := mapGet(mapGet(opNode, "responses"), "201")
+	return mapGet(mapGet(r, "headers"), "Location") != nil
 }
 
 // queryParams collects the non-pagination query parameters from a parameters
@@ -336,6 +347,7 @@ type apiGen struct {
 	needsJSON    bool
 	needsStrconv bool
 	needsTypes   bool
+	needsSlog    bool
 }
 
 func (g *apiGen) emit(mod, iface string, ops []operation) []byte {
@@ -361,6 +373,9 @@ func (g *apiGen) emit(mod, iface string, ops []operation) []byte {
 	fmt.Fprintf(&b, "// %s handles inbound %s %s requests.\n", handlerT, pascalWord(mod), iface)
 	fmt.Fprintf(&b, "type %s interface {\n", handlerT)
 	for _, op := range ops {
+		if op.Location {
+			fmt.Fprintf(&b, "\t// %s returns the URL of the created resource; the server answers 201 with it as\n\t// the Location header. An empty URL is a handler bug and is answered with a 3000 error.\n", methodName(op.ID))
+		}
 		fmt.Fprintf(&b, "\t%s\n", g.handlerSig(op))
 	}
 	b.WriteString("}\n\n")
@@ -381,6 +396,9 @@ func (g *apiGen) emit(mod, iface string, ops []operation) []byte {
 	hdr.WriteString("import (\n\t\"context\"\n")
 	if g.needsJSON {
 		hdr.WriteString("\t\"encoding/json\"\n")
+	}
+	if g.needsSlog {
+		hdr.WriteString("\t\"log/slog\"\n")
 	}
 	hdr.WriteString("\t\"net/http\"\n")
 	if g.needsURL {
@@ -404,6 +422,9 @@ func (g *apiGen) emitClientMethod(b *bytes.Buffer, clientT string, op operation)
 	name := methodName(op.ID)
 	if op.Callback {
 		fmt.Fprintf(b, "// %s POSTs the result to responseURL, the URL the peer supplied for the asynchronous\n// response; it is used as given and not derived from the client's base URL.\n", name)
+	}
+	if op.Location {
+		fmt.Fprintf(b, "// %s returns the Location header of the 201 response (the URL of the created\n// resource); it is empty when the peer did not send one.\n", name)
 	}
 	fmt.Fprintf(b, "func (x *%s) %s(%s) %s {\n", clientT, name, g.clientArgs(op), g.clientRet(op))
 	if op.Callback {
@@ -434,6 +455,10 @@ func (g *apiGen) emitClientMethod(b *bytes.Buffer, clientT string, op operation)
 	}
 	fmt.Fprintf(b, "\tresp, err := x.c.Do(ctx, %s, u, %s)\n", op.Method, bodyArg)
 	switch {
+	case op.Location:
+		b.WriteString("\tif err != nil {\n\t\treturn \"\", err\n\t}\n")
+		b.WriteString("\tlocation := resp.Header.Get(\"Location\")\n")
+		b.WriteString("\t_, err = core.Decode[any](resp)\n\tif err != nil {\n\t\treturn \"\", err\n\t}\n\treturn location, nil\n")
 	case op.RespList:
 		fmt.Fprintf(b, "\tif err != nil {\n\t\treturn core.Page[%s]{}, err\n\t}\n", op.RespType)
 		fmt.Fprintf(b, "\tout, err := core.Decode[[]%s](resp)\n\tif err != nil {\n\t\treturn core.Page[%s]{}, err\n\t}\n", op.RespType, op.RespType)
@@ -567,6 +592,8 @@ func (g *apiGen) clientArgs(op operation) string {
 
 func (g *apiGen) clientRet(op operation) string {
 	switch {
+	case op.Location:
+		return "(string, error)"
 	case op.RespList:
 		return "(core.Page[" + op.RespType + "], error)"
 	case op.RespType != "":
@@ -612,6 +639,8 @@ func (g *apiGen) handlerSig(op operation) string {
 	}
 	var ret string
 	switch {
+	case op.Location:
+		ret = "(location string, herr *status.Error)"
 	case op.RespList:
 		ret = "(core.Page[" + op.RespType + "], *status.Error)"
 	case op.RespType != "":
@@ -667,6 +696,15 @@ func (g *apiGen) emitRoute(b *bytes.Buffer, op operation) {
 	call := fmt.Sprintf("h.%s(%s)", name, strings.Join(callArgs, ", "))
 
 	switch {
+	case op.Location:
+		g.needsSlog = true
+		fmt.Fprintf(b, "\t\tlocation, herr := %s\n", call)
+		b.WriteString("\t\tif herr != nil {\n\t\t\t_ = core.WriteError(w, herr)\n\t\t\treturn\n\t\t}\n")
+		b.WriteString("\t\tif location == \"\" {\n")
+		fmt.Fprintf(b, "\t\t\tslog.Error(\"gocpi: handler %s returned an empty Location; the spec requires the URL of the created resource\")\n", name)
+		b.WriteString("\t\t\t_ = core.WriteError(w, status.GenericServer(\"created resource has no Location\"))\n\t\t\treturn\n\t\t}\n")
+		b.WriteString("\t\tw.Header().Set(\"Location\", location)\n")
+		b.WriteString("\t\t_ = core.WriteResponse(w, http.StatusCreated, struct{}{}, status.Success, \"\")\n")
 	case op.RespList:
 		g.needsStrconv = true
 		fmt.Fprintf(b, "\t\tpage, herr := %s\n", call)
