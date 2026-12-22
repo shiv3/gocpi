@@ -158,9 +158,11 @@ emsp := core.NewClient(core.WithToken(tokenA), core.WithRetry(3))
 // Register: discover versions, exchange credentials.
 peer, err := handshake.Register(ctx, emsp, handshake.RegisterRequest{
     PeerVersionsURL: "https://cpo.example/ocpi/versions",
-    // Highest mutually supported version is chosen; restrict with
-    // SupportedVersions, or pin one with PreferVersion.
-    SupportedVersions: []v221.VersionNumber{v221.VersionNumber221, v221.VersionNumber211},
+    // The highest version both sides support is chosen, limited to
+    // handshake.ImplementedVersions() (currently 2.2.1 only); narrow it with
+    // SupportedVersions or pin one with PreferVersion. Asking only for
+    // versions the package cannot speak is an error.
+    SupportedVersions: []v221.VersionNumber{v221.VersionNumber221},
     OurCredentials:    ourCredentials,
 })
 

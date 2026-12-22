@@ -13,7 +13,7 @@
 // 3000, never leaking its text to the peer.
 //
 // Client side: Discover and Register negotiate the highest version both sides
-// support (compared numerically), Update rotates credentials with PUT and
+// support (compared numerically), limited to ImplementedVersions, Update rotates credentials with PUT and
 // Unregister ends the relationship with DELETE.
 //
 // The package currently works on the OCPI 2.2.1 types (v221); generic support
@@ -202,8 +202,10 @@ type RegisterRequest struct {
 	// SupportedVersions.
 	PreferVersion v221.VersionNumber
 	// SupportedVersions restricts negotiation to these versions; the highest one
-	// the peer also offers is used. When both PreferVersion and
-	// SupportedVersions are empty, the highest version the peer offers is used.
+	// the peer also offers is used. Only versions in ImplementedVersions can be
+	// negotiated: listing or pinning none of them is an error. When both
+	// PreferVersion and SupportedVersions are empty, the highest implemented
+	// version the peer offers is used.
 	SupportedVersions []v221.VersionNumber
 	OurCredentials    v221.Credentials
 }
@@ -285,11 +287,45 @@ func SelectVersion(offered []v221.Version, supported []v221.VersionNumber) (v221
 	return cands[0], true
 }
 
+// ImplementedVersions returns the OCPI versions whose message shapes this
+// package can speak (currently only 2.2.1). Negotiation never selects a
+// version outside this list.
+func ImplementedVersions() []v221.VersionNumber {
+	return []v221.VersionNumber{v221.VersionNumber221}
+}
+
+// effectiveVersions intersects a caller-supplied list with ImplementedVersions
+// (an empty list means all implemented versions) and errors when nothing is left.
+func effectiveVersions(requested []v221.VersionNumber) ([]v221.VersionNumber, error) {
+	impl := ImplementedVersions()
+	if len(requested) == 0 {
+		return impl, nil
+	}
+	var out []v221.VersionNumber
+	for _, r := range requested {
+		for _, i := range impl {
+			if CompareVersions(r, i) == 0 {
+				out = append(out, i)
+			}
+		}
+	}
+	if len(out) == 0 {
+		return nil, fmt.Errorf("handshake: requested versions %v are not implemented (implemented: %v)", requested, impl)
+	}
+	return out, nil
+}
+
 // Discover fetches the peer's supported versions, selects the highest version
-// that is also in supported (any offered version when supported is empty), and
-// returns its details (endpoints). Passing a single version keeps the
-// "exactly this version" behaviour.
+// that is offered by the peer, implemented by this package (see
+// ImplementedVersions) and, when supported is non-empty, listed in supported,
+// and returns its details (endpoints). Passing a single version keeps the
+// "exactly this version" behaviour. It errors when supported contains no
+// implemented version or the peer offers none of the candidates.
 func Discover(ctx context.Context, c *core.Client, versionsURL string, supported ...v221.VersionNumber) (v221.VersionDetails, error) {
+	supported, err := effectiveVersions(supported)
+	if err != nil {
+		return v221.VersionDetails{}, err
+	}
 	resp, err := c.Do(ctx, http.MethodGet, versionsURL, nil)
 	if err != nil {
 		return v221.VersionDetails{}, err

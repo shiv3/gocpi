@@ -251,29 +251,47 @@ func TestCompareVersions(t *testing.T) {
 	require.Equal(t, -1, CompareVersions("bogus", "2.0"))
 }
 
+func TestSelectVersionGeneric(t *testing.T) {
+	offered := []v221.Version{
+		{Version: "2.1.1", URL: "a"}, {Version: "2.3.0", URL: "b"}, {Version: "2.2.1", URL: "c"},
+	}
+	v, ok := SelectVersion(offered, nil)
+	require.True(t, ok)
+	require.EqualValues(t, "2.3.0", v.Version)
+	v, ok = SelectVersion(offered, []v221.VersionNumber{"2.1.1", "2.2.1"})
+	require.True(t, ok)
+	require.EqualValues(t, "2.2.1", v.Version)
+}
+
 func TestVersionNegotiation(t *testing.T) {
 	const base = "http://b.test/ocpi"
-	versions := []v221.Version{
+	ctx := context.Background()
+	newClient := func(versions ...v221.Version) *core.Client {
+		srv := testServer(t, ServerConfig{}, versions...)
+		return core.NewClient(core.WithHTTPClient(transport.NewFake(srv.Handler())), core.WithToken("X"))
+	}
+	all := []v221.Version{
 		{Version: "2.1.1", URL: base + "/2.1.1"},
 		{Version: "2.3.0", URL: base + "/2.3.0"},
 		{Version: "2.2.1", URL: base + "/2.2.1"},
 	}
-	srv := testServer(t, ServerConfig{}, versions...)
-	c := core.NewClient(core.WithHTTPClient(transport.NewFake(srv.Handler())), core.WithToken("X"))
-	ctx := context.Background()
 
-	det, err := Discover(ctx, c, base+"/versions")
-	require.NoError(t, err)
-	require.EqualValues(t, "2.3.0", det.Version)
-
-	det, err = Discover(ctx, c, base+"/versions", "2.1.1", "2.2.1")
+	// Peer offers 2.3.0 and 2.2.1: only the implemented 2.2.1 is chosen.
+	det, err := Discover(ctx, newClient(all...), base+"/versions")
 	require.NoError(t, err)
 	require.EqualValues(t, "2.2.1", det.Version)
 
-	det, err = Discover(ctx, c, base+"/versions", "2.1.1") // single = exact
+	det, err = Discover(ctx, newClient(all...), base+"/versions", "2.3.0", "2.2.1")
 	require.NoError(t, err)
-	require.EqualValues(t, "2.1.1", det.Version)
+	require.EqualValues(t, "2.2.1", det.Version)
 
-	_, err = Discover(ctx, c, base+"/versions", "2.0")
+	// Peer offers only 2.3.0: error.
+	_, err = Discover(ctx, newClient(all[1]), base+"/versions")
 	require.Error(t, err)
+
+	// Caller asks for a version this package cannot speak: error, before any request.
+	_, err = Discover(ctx, newClient(all...), base+"/versions", "2.1.1")
+	require.ErrorContains(t, err, "not implemented")
+	_, err = Register(ctx, newClient(all...), RegisterRequest{PeerVersionsURL: base + "/versions", PreferVersion: "2.3.0"})
+	require.ErrorContains(t, err, "not implemented")
 }
