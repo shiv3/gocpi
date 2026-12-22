@@ -81,7 +81,7 @@ func TestCdrDimensionMarshalsNumbers(t *testing.T) {
 }
 
 func TestTariffMarshalsNumbers(t *testing.T) {
-	last := time.Date(2026, 6, 24, 9, 0, 0, 0, time.UTC)
+	last := types.NewDateTime(time.Date(2026, 6, 24, 9, 0, 0, 0, time.UTC))
 	roundTrip(t, "Tariff", v211.Tariff{
 		CountryCode: "NL", PartyID: "EXA", ID: "tariff-1", Currency: "EUR",
 		MinPrice: &v211.Price{ExclVAT: n("1"), InclVAT: ptr(n("1.21"))},
@@ -104,7 +104,7 @@ func TestTariffMarshalsNumbers(t *testing.T) {
 	)
 }
 
-func testPeriods(start time.Time) []v211.ChargingPeriod {
+func testPeriods(start types.DateTime) []v211.ChargingPeriod {
 	return []v211.ChargingPeriod{{
 		StartDateTime: start,
 		Dimensions: []v211.CdrDimension{
@@ -115,7 +115,7 @@ func testPeriods(start time.Time) []v211.ChargingPeriod {
 }
 
 func TestSessionMarshalsNumbers(t *testing.T) {
-	start := time.Date(2026, 6, 24, 9, 0, 0, 0, time.UTC)
+	start := types.NewDateTime(time.Date(2026, 6, 24, 9, 0, 0, 0, time.UTC))
 	session := v211.Session{
 		CountryCode: "NL", PartyID: "EXA", ID: "session-1", StartDateTime: start,
 		Kwh:        n("18.25"),
@@ -137,10 +137,10 @@ func TestSessionMarshalsNumbers(t *testing.T) {
 }
 
 func TestCDRMarshalsNumbers(t *testing.T) {
-	start := time.Date(2026, 6, 24, 9, 0, 0, 0, time.UTC)
+	start := types.NewDateTime(time.Date(2026, 6, 24, 9, 0, 0, 0, time.UTC))
 	cdr := v211.CDR{
 		CountryCode: "NL", PartyID: "EXA", ID: "cdr-1",
-		StartDateTime: start, EndDateTime: start.Add(45 * time.Minute),
+		StartDateTime: start, EndDateTime: types.NewDateTime(start.Add(45 * time.Minute)),
 		CDRToken:   v211.CdrToken{CountryCode: "NL", PartyID: "EXA", UID: "012345678", Type: v211.TokenTypeRfid, ContractID: "NL-EXA-C12345678-X"},
 		AuthMethod: v211.AuthMethodAuthRequest,
 		CDRLocation: v211.CdrLocation{

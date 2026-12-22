@@ -12,7 +12,7 @@ import (
 
 func Example_calculate() {
 	d := types.RequireNumber
-	start := time.Date(2026, 6, 24, 9, 0, 0, 0, time.UTC)
+	start := types.NewDateTime(time.Date(2026, 6, 24, 9, 0, 0, 0, time.UTC))
 	currencyPrecision := 2
 
 	tariff := v221.Tariff{
@@ -31,7 +31,7 @@ func Example_calculate() {
 		CountryCode:   "NL",
 		Currency:      "EUR",
 		StartDateTime: start,
-		EndDateTime:   start.Add(time.Hour),
+		EndDateTime:   types.NewDateTime(start.Add(time.Hour)),
 		ChargingPeriods: []v221.ChargingPeriod{{
 			StartDateTime: start,
 			Dimensions: []v221.CdrDimension{{

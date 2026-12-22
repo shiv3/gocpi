@@ -3,7 +3,7 @@
 package v221
 
 import (
-	"time"
+	"github.com/shiv3/gocpi/core/types"
 )
 
 // ClientInfo: Contains info about a connected party.
@@ -12,7 +12,7 @@ type ClientInfo struct {
 	CountryCode string           `json:"country_code" validate:"required,len=2"`
 	Role        Role             `json:"role" validate:"required"`
 	Status      ConnectionStatus `json:"status" validate:"required"`
-	LastUpdated time.Time        `json:"last_updated" validate:"required"`
+	LastUpdated types.DateTime   `json:"last_updated" validate:"required"`
 }
 
 // ConnectionStatus: Status of the connection to a party.

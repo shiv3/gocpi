@@ -16,12 +16,12 @@ func ptrInt(i int) *int { return &i }
 
 func TestUnknownDimensionWarns(t *testing.T) {
 	d := types.RequireNumber
-	start := time.Date(2026, 6, 24, 9, 0, 0, 0, time.UTC)
+	start := types.NewDateTime(time.Date(2026, 6, 24, 9, 0, 0, 0, time.UTC))
 	cdr := v230.CDR{
 		CountryCode:   "NL",
 		Currency:      "EUR",
 		StartDateTime: start,
-		EndDateTime:   start.Add(time.Hour),
+		EndDateTime:   types.NewDateTime(start.Add(time.Hour)),
 		ChargingPeriods: []v230.ChargingPeriod{{
 			StartDateTime: start,
 			Dimensions: []v230.CdrDimension{
@@ -44,12 +44,12 @@ func TestUnknownDimensionWarns(t *testing.T) {
 
 func TestKnownUnpricedDimensionNoWarn(t *testing.T) {
 	d := types.RequireNumber
-	start := time.Date(2026, 6, 24, 9, 0, 0, 0, time.UTC)
+	start := types.NewDateTime(time.Date(2026, 6, 24, 9, 0, 0, 0, time.UTC))
 	cdr := v230.CDR{
 		CountryCode:   "NL",
 		Currency:      "EUR",
 		StartDateTime: start,
-		EndDateTime:   start.Add(time.Hour),
+		EndDateTime:   types.NewDateTime(start.Add(time.Hour)),
 		ChargingPeriods: []v230.ChargingPeriod{{
 			StartDateTime: start,
 			Dimensions: []v230.CdrDimension{
@@ -73,7 +73,7 @@ func TestKnownUnpricedDimensionNoWarn(t *testing.T) {
 func TestCalculateTaxIncludedYes(t *testing.T) {
 	d := types.RequireNumber
 	utc := time.UTC
-	start := time.Date(2026, 6, 24, 9, 0, 0, 0, utc)
+	start := types.NewDateTime(time.Date(2026, 6, 24, 9, 0, 0, 0, utc))
 	vat := d("20")
 	tariff := v230.Tariff{
 		Currency:    "EUR",
@@ -89,7 +89,7 @@ func TestCalculateTaxIncludedYes(t *testing.T) {
 		CountryCode:   "NL",
 		Currency:      "EUR",
 		StartDateTime: start,
-		EndDateTime:   start.Add(time.Hour),
+		EndDateTime:   types.NewDateTime(start.Add(time.Hour)),
 		ChargingPeriods: []v230.ChargingPeriod{{
 			StartDateTime: start,
 			Dimensions: []v230.CdrDimension{
@@ -109,7 +109,7 @@ func TestCalculateTaxIncludedYes(t *testing.T) {
 
 func TestFromCDRTaxIncludedNoKeepsPriceAndAttachesVAT(t *testing.T) {
 	d := types.RequireNumber
-	start := time.Date(2026, 6, 24, 9, 0, 0, 0, time.UTC)
+	start := types.NewDateTime(time.Date(2026, 6, 24, 9, 0, 0, 0, time.UTC))
 	vat := d("20")
 	price := d("0.36")
 	tariff := v230TaxTariff(v230.TaxIncludedNo, price, &vat, start)
@@ -133,7 +133,7 @@ func TestFromCDRTaxIncludedNoKeepsPriceAndAttachesVAT(t *testing.T) {
 
 func TestFromCDRTaxIncludedNAKeepsPriceWithoutTaxes(t *testing.T) {
 	d := types.RequireNumber
-	start := time.Date(2026, 6, 24, 9, 0, 0, 0, time.UTC)
+	start := types.NewDateTime(time.Date(2026, 6, 24, 9, 0, 0, 0, time.UTC))
 	vat := d("20")
 	price := d("0.36")
 	tariff := v230TaxTariff(v230.TaxIncludedNA, price, &vat, start)
@@ -154,7 +154,7 @@ func TestFromCDRTaxIncludedNAKeepsPriceWithoutTaxes(t *testing.T) {
 
 func TestFromCDRBookingUnsupported(t *testing.T) {
 	d := types.RequireNumber
-	start := time.Date(2026, 6, 24, 9, 0, 0, 0, time.UTC)
+	start := types.NewDateTime(time.Date(2026, 6, 24, 9, 0, 0, 0, time.UTC))
 	booking := v230.BookingRestrictionTypeBooking
 	tariff := v230.Tariff{
 		Currency:    "EUR",
@@ -171,7 +171,7 @@ func TestFromCDRBookingUnsupported(t *testing.T) {
 		CountryCode:   "NL",
 		Currency:      "EUR",
 		StartDateTime: start,
-		EndDateTime:   start.Add(time.Hour),
+		EndDateTime:   types.NewDateTime(start.Add(time.Hour)),
 		ChargingPeriods: []v230.ChargingPeriod{{
 			StartDateTime: start,
 			Dimensions: []v230.CdrDimension{
@@ -194,7 +194,7 @@ func TestFromCDRBookingUnsupported(t *testing.T) {
 	assert.Contains(t, in.Tariffs[0].Elements[0].Restrictions.Unsupported, "booking")
 }
 
-func v230EnergyTariff(d func(string) types.Number, start time.Time) v230.Tariff {
+func v230EnergyTariff(d func(string) types.Number, start types.DateTime) v230.Tariff {
 	return v230.Tariff{
 		ID:          "energy-tariff",
 		Currency:    "EUR",
@@ -208,7 +208,7 @@ func v230EnergyTariff(d func(string) types.Number, start time.Time) v230.Tariff 
 	}
 }
 
-func v230TaxTariff(taxIncluded v230.TaxIncluded, price types.Number, vat *types.Number, start time.Time) v230.Tariff {
+func v230TaxTariff(taxIncluded v230.TaxIncluded, price types.Number, vat *types.Number, start types.DateTime) v230.Tariff {
 	return v230.Tariff{
 		ID:          "tax-tariff",
 		Currency:    "EUR",
@@ -231,12 +231,12 @@ func hasWarningCode(warnings []pricing.Warning, code pricing.WarningCode) bool {
 	return false
 }
 
-func v230TaxCDR(d func(string) types.Number, start time.Time) v230.CDR {
+func v230TaxCDR(d func(string) types.Number, start types.DateTime) v230.CDR {
 	return v230.CDR{
 		CountryCode:   "NL",
 		Currency:      "EUR",
 		StartDateTime: start,
-		EndDateTime:   start.Add(time.Hour),
+		EndDateTime:   types.NewDateTime(start.Add(time.Hour)),
 		ChargingPeriods: []v230.ChargingPeriod{{
 			StartDateTime: start,
 			Dimensions: []v230.CdrDimension{

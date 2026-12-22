@@ -4,7 +4,6 @@ package v211
 
 import (
 	"github.com/shiv3/gocpi/core/types"
-	"time"
 )
 
 // CDR: A Charge Detail Record is the description of a concluded charging session. CDRs are immutable once sent; use Credit CDRs for corrections.
@@ -12,8 +11,8 @@ type CDR struct {
 	CountryCode              string           `json:"country_code" validate:"required,len=2"`
 	PartyID                  string           `json:"party_id" validate:"required,len=3"`
 	ID                       string           `json:"id" validate:"required,max=39"`
-	StartDateTime            time.Time        `json:"start_date_time" validate:"required"`
-	EndDateTime              time.Time        `json:"end_date_time" validate:"required"`
+	StartDateTime            types.DateTime   `json:"start_date_time" validate:"required"`
+	EndDateTime              types.DateTime   `json:"end_date_time" validate:"required"`
 	SessionID                *string          `json:"session_id,omitempty" validate:"omitempty,max=36"`
 	CDRToken                 CdrToken         `json:"cdr_token" validate:"required"`
 	AuthMethod               AuthMethod       `json:"auth_method" validate:"required"`
@@ -38,7 +37,7 @@ type CDR struct {
 	Credit                   *bool            `json:"credit,omitempty"`
 	CreditReferenceID        *string          `json:"credit_reference_id,omitempty" validate:"omitempty,max=39"`
 	HomeChargingCompensation *bool            `json:"home_charging_compensation,omitempty"`
-	LastUpdated              time.Time        `json:"last_updated" validate:"required"`
+	LastUpdated              types.DateTime   `json:"last_updated" validate:"required"`
 }
 
 // CdrToken: Identifies the token used to start a charging session in a CDR.
@@ -70,7 +69,7 @@ type CdrLocation struct {
 
 // ChargingPeriod: A Charging Period is a group of values for a period of time during a charging session. A new period SHOULD be added every time a Price Component becomes active.
 type ChargingPeriod struct {
-	StartDateTime time.Time      `json:"start_date_time" validate:"required"`
+	StartDateTime types.DateTime `json:"start_date_time" validate:"required"`
 	Dimensions    []CdrDimension `json:"dimensions" validate:"required,min=1"`
 	TariffID      *string        `json:"tariff_id,omitempty" validate:"omitempty,max=36"`
 }

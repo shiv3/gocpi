@@ -3,7 +3,7 @@
 package v221
 
 import (
-	"time"
+	"github.com/shiv3/gocpi/core/types"
 )
 
 // Token: The Token object describes the token information of an eMSP. CPOs can use this to build
@@ -23,7 +23,7 @@ type Token struct {
 	Language           *string         `json:"language,omitempty" validate:"omitempty,len=2"`
 	DefaultProfileType *ProfileType    `json:"default_profile_type,omitempty"`
 	EnergyContract     *EnergyContract `json:"energy_contract,omitempty"`
-	LastUpdated        time.Time       `json:"last_updated" validate:"required"`
+	LastUpdated        types.DateTime  `json:"last_updated" validate:"required"`
 }
 
 // TokenPatch: Partial Token object for PATCH requests. Only fields present will be updated.
@@ -42,7 +42,7 @@ type TokenPatch struct {
 	Language           *string         `json:"language,omitempty" validate:"omitempty,len=2"`
 	DefaultProfileType *ProfileType    `json:"default_profile_type,omitempty"`
 	EnergyContract     *EnergyContract `json:"energy_contract,omitempty"`
-	LastUpdated        time.Time       `json:"last_updated" validate:"required"`
+	LastUpdated        types.DateTime  `json:"last_updated" validate:"required"`
 }
 
 // AuthorizationInfo: Contains information about the authorization, if the Token is allowed to charge and optionally which EVSEs are allowed to be used.

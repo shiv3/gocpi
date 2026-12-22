@@ -4,7 +4,6 @@ package v230
 
 import (
 	"github.com/shiv3/gocpi/core/types"
-	"time"
 )
 
 // Booking: A booking for a charge point or parking space at a location.
@@ -24,7 +23,7 @@ type Booking struct {
 	AuthorizationReference string                 `json:"authorization_reference" validate:"required,max=36"`
 	BookingTerms           BookingTerms           `json:"booking_terms" validate:"required"`
 	BookingRequests        []BookingRequestStatus `json:"booking_requests" validate:"required,min=1"`
-	LastUpdated            time.Time              `json:"last_updated" validate:"required"`
+	LastUpdated            types.DateTime         `json:"last_updated" validate:"required"`
 }
 
 // BookingLocation: A bookable location with availability calendars.
@@ -38,32 +37,32 @@ type BookingLocation struct {
 	TariffIds     []string       `json:"tariff_ids,omitempty"`
 	BookingTerms  *BookingTerms  `json:"booking_terms,omitempty"`
 	Calendars     []Calendar     `json:"calendars,omitempty"`
-	LastUpdated   time.Time      `json:"last_updated" validate:"required"`
+	LastUpdated   types.DateTime `json:"last_updated" validate:"required"`
 }
 
 // Calendar: A calendar defining available booking timeslots.
 type Calendar struct {
-	ID                 string     `json:"id" validate:"required,max=36"`
-	BeginFrom          time.Time  `json:"begin_from" validate:"required"`
-	EndBefore          time.Time  `json:"end_before" validate:"required"`
-	TimeslotIncrement  *int       `json:"timeslot_increment,omitempty"`
-	AvailableTimeslots []Timeslot `json:"available_timeslots" validate:"required,min=1"`
-	LastUpdated        time.Time  `json:"last_updated" validate:"required"`
+	ID                 string         `json:"id" validate:"required,max=36"`
+	BeginFrom          types.DateTime `json:"begin_from" validate:"required"`
+	EndBefore          types.DateTime `json:"end_before" validate:"required"`
+	TimeslotIncrement  *int           `json:"timeslot_increment,omitempty"`
+	AvailableTimeslots []Timeslot     `json:"available_timeslots" validate:"required,min=1"`
+	LastUpdated        types.DateTime `json:"last_updated" validate:"required"`
 }
 
 // Timeslot: A time period with start and end, optionally with power and energy details.
 type Timeslot struct {
-	StartDateTime      time.Time     `json:"start_date_time" validate:"required"`
-	EndDateTime        time.Time     `json:"end_date_time" validate:"required"`
-	MinPower           *types.Number `json:"min_power,omitempty"`
-	MaxPower           *types.Number `json:"max_power,omitempty"`
-	GreenEnergySupport *bool         `json:"green_energy_support,omitempty"`
+	StartDateTime      types.DateTime `json:"start_date_time" validate:"required"`
+	EndDateTime        types.DateTime `json:"end_date_time" validate:"required"`
+	MinPower           *types.Number  `json:"min_power,omitempty"`
+	MaxPower           *types.Number  `json:"max_power,omitempty"`
+	GreenEnergySupport *bool          `json:"green_energy_support,omitempty"`
 }
 
 // Period: A period defined by start and end DateTime.
 type Period struct {
-	StartDateTime time.Time `json:"start_date_time" validate:"required"`
-	EndDateTime   time.Time `json:"end_date_time" validate:"required"`
+	StartDateTime types.DateTime `json:"start_date_time" validate:"required"`
+	EndDateTime   types.DateTime `json:"end_date_time" validate:"required"`
 }
 
 // BookingRequest: Request to create a new booking.
@@ -86,7 +85,7 @@ type BookingRequest struct {
 type BookingRequestStatus struct {
 	RequestStatus   ReservationRequestStatus `json:"request_status" validate:"required"`
 	BookingRequest  BookingRequest           `json:"booking_request" validate:"required"`
-	RequestReceived time.Time                `json:"request_received" validate:"required"`
+	RequestReceived types.DateTime           `json:"request_received" validate:"required"`
 }
 
 // BookingOption: Specification of what can be booked at a location, describing EVSE, connector, and parking characteristics.
@@ -215,7 +214,7 @@ type BookingLocationPatch struct {
 	TariffIds     []string       `json:"tariff_ids,omitempty"`
 	BookingTerms  *BookingTerms  `json:"booking_terms,omitempty"`
 	Calendars     []Calendar     `json:"calendars,omitempty"`
-	LastUpdated   time.Time      `json:"last_updated" validate:"required"`
+	LastUpdated   types.DateTime `json:"last_updated" validate:"required"`
 }
 
 // BookingPatch: Partial Booking for PATCH requests. Only fields present will be updated. last_updated is required.
@@ -231,14 +230,14 @@ type BookingPatch struct {
 	AuthorizationReference *string                `json:"authorization_reference,omitempty" validate:"omitempty,max=36"`
 	BookingTerms           *BookingTerms          `json:"booking_terms,omitempty"`
 	BookingRequests        []BookingRequestStatus `json:"booking_requests,omitempty"`
-	LastUpdated            time.Time              `json:"last_updated" validate:"required"`
+	LastUpdated            types.DateTime         `json:"last_updated" validate:"required"`
 }
 
 // CalendarPatch: Partial Calendar for PATCH requests. Only fields present will be updated. last_updated is required.
 type CalendarPatch struct {
-	BeginFrom          *time.Time `json:"begin_from,omitempty"`
-	EndBefore          *time.Time `json:"end_before,omitempty"`
-	TimeslotIncrement  *int       `json:"timeslot_increment,omitempty"`
-	AvailableTimeslots []Timeslot `json:"available_timeslots,omitempty"`
-	LastUpdated        time.Time  `json:"last_updated" validate:"required"`
+	BeginFrom          *types.DateTime `json:"begin_from,omitempty"`
+	EndBefore          *types.DateTime `json:"end_before,omitempty"`
+	TimeslotIncrement  *int            `json:"timeslot_increment,omitempty"`
+	AvailableTimeslots []Timeslot      `json:"available_timeslots,omitempty"`
+	LastUpdated        types.DateTime  `json:"last_updated" validate:"required"`
 }

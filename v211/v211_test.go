@@ -4,10 +4,10 @@ import (
 	"reflect"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/go-playground/validator/v10"
 	"github.com/shiv3/gocpi/core"
+	"github.com/shiv3/gocpi/core/types"
 	"github.com/shiv3/gocpi/v211"
 	"github.com/stretchr/testify/require"
 )
@@ -53,8 +53,8 @@ func TestV211SchemaAndValidation(t *testing.T) {
 	require.NotContains(t, v.Types(), "DateTime")
 
 	var cdr v211.CDR
-	require.Equal(t, reflect.TypeOf(time.Time{}), reflect.TypeOf(cdr.StartDateTime))
-	require.Equal(t, reflect.TypeOf(time.Time{}), reflect.TypeOf(cdr.LastUpdated))
+	require.Equal(t, reflect.TypeOf(types.DateTime{}), reflect.TypeOf(cdr.StartDateTime))
+	require.Equal(t, reflect.TypeOf(types.DateTime{}), reflect.TypeOf(cdr.LastUpdated))
 
 	require.Error(t, v211.ValidateJSON("CDR", []byte(`{}`)))
 	require.Error(t, core.Validate(v211.CDR{}))

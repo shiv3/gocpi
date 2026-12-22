@@ -3,7 +3,7 @@
 package v211
 
 import (
-	"time"
+	"github.com/shiv3/gocpi/core/types"
 )
 
 // Token: Representation of a charging token.
@@ -21,7 +21,7 @@ type Token struct {
 	Language           *string         `json:"language,omitempty" validate:"omitempty,max=2"`
 	DefaultProfileType *ProfileType    `json:"default_profile_type,omitempty"`
 	EnergyContract     *EnergyContract `json:"energy_contract,omitempty"`
-	LastUpdated        time.Time       `json:"last_updated" validate:"required"`
+	LastUpdated        types.DateTime  `json:"last_updated" validate:"required"`
 }
 
 // AuthorizationInfo: Information about the authorization status of a Token.
@@ -45,7 +45,7 @@ type TokenPatch struct {
 	Language           *string         `json:"language,omitempty" validate:"omitempty,len=2"`
 	DefaultProfileType *string         `json:"default_profile_type,omitempty" validate:"omitempty,max=32"`
 	EnergyContract     *EnergyContract `json:"energy_contract,omitempty"`
-	LastUpdated        time.Time       `json:"last_updated" validate:"required"`
+	LastUpdated        types.DateTime  `json:"last_updated" validate:"required"`
 }
 
 // ProfileType: Type of charging profile selected by the EV driver.

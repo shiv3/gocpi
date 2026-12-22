@@ -4,7 +4,6 @@ package v230
 
 import (
 	"github.com/shiv3/gocpi/core/types"
-	"time"
 )
 
 // Tariff: A Tariff object consists of a list of one or more Tariff Elements, which in turn consist of
@@ -31,10 +30,10 @@ type Tariff struct {
 	PreauthorizeAmount *types.Number   `json:"preauthorize_amount,omitempty"`
 	TaxIncluded        TaxIncluded     `json:"tax_included" validate:"required"`
 	Elements           []TariffElement `json:"elements" validate:"required,min=1"`
-	StartDateTime      *time.Time      `json:"start_date_time,omitempty"`
-	EndDateTime        *time.Time      `json:"end_date_time,omitempty"`
+	StartDateTime      *types.DateTime `json:"start_date_time,omitempty"`
+	EndDateTime        *types.DateTime `json:"end_date_time,omitempty"`
 	EnergyMix          *EnergyMix      `json:"energy_mix,omitempty"`
-	LastUpdated        time.Time       `json:"last_updated" validate:"required"`
+	LastUpdated        types.DateTime  `json:"last_updated" validate:"required"`
 }
 
 // TariffElement: A Tariff Element is a group of Price Components that share a set of restrictions under

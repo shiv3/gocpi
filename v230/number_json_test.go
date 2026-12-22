@@ -97,7 +97,7 @@ func TestChargingProfilePeriodMarshalsNumbers(t *testing.T) {
 }
 
 func TestTariffMarshalsNumbers(t *testing.T) {
-	last := time.Date(2026, 6, 24, 9, 0, 0, 0, time.UTC)
+	last := types.NewDateTime(time.Date(2026, 6, 24, 9, 0, 0, 0, time.UTC))
 	roundTrip(t, "Tariff", v230.Tariff{
 		CountryCode: "NL", PartyID: "EXA", ID: "tariff-1", Currency: "EUR",
 		MinPrice:           &v230.PriceLimit{BeforeTaxes: n("1"), AfterTaxes: ptr(n("1.21"))},
@@ -121,7 +121,7 @@ func TestTariffMarshalsNumbers(t *testing.T) {
 	)
 }
 
-func testPeriods(start time.Time) []v230.ChargingPeriod {
+func testPeriods(start types.DateTime) []v230.ChargingPeriod {
 	return []v230.ChargingPeriod{{
 		StartDateTime: start,
 		Dimensions: []v230.CdrDimension{
@@ -132,7 +132,7 @@ func testPeriods(start time.Time) []v230.ChargingPeriod {
 }
 
 func TestSessionMarshalsNumbers(t *testing.T) {
-	start := time.Date(2026, 6, 24, 9, 0, 0, 0, time.UTC)
+	start := types.NewDateTime(time.Date(2026, 6, 24, 9, 0, 0, 0, time.UTC))
 	session := v230.Session{
 		CountryCode: "NL", PartyID: "EXA", ID: "session-1", StartDateTime: start,
 		Kwh:        n("18.25"),
@@ -161,10 +161,10 @@ func TestChargingPreferencesMarshalsNumbers(t *testing.T) {
 }
 
 func TestCDRMarshalsNumbers(t *testing.T) {
-	start := time.Date(2026, 6, 24, 9, 0, 0, 0, time.UTC)
+	start := types.NewDateTime(time.Date(2026, 6, 24, 9, 0, 0, 0, time.UTC))
 	cdr := v230.CDR{
 		CountryCode: "NL", PartyID: "EXA", ID: "cdr-1",
-		StartDateTime: start, EndDateTime: start.Add(45 * time.Minute),
+		StartDateTime: start, EndDateTime: types.NewDateTime(start.Add(45 * time.Minute)),
 		CDRToken:   v230.CdrToken{CountryCode: "NL", PartyID: "EXA", UID: "012345678", Type: v230.TokenTypeRfid, ContractID: "NL-EXA-C12345678-X"},
 		AuthMethod: v230.AuthMethodAuthRequest,
 		CDRLocation: v230.CdrLocation{
@@ -220,9 +220,9 @@ func TestNoGeneratedFieldUsesBareDecimal(t *testing.T) {
 }
 
 func TestV230OnlyNumberFieldsMarshalNumbers(t *testing.T) {
-	start := time.Date(2026, 6, 24, 9, 0, 0, 0, time.UTC)
+	start := types.NewDateTime(time.Date(2026, 6, 24, 9, 0, 0, 0, time.UTC))
 	roundTrip(t, "Timeslot", v230.Timeslot{
-		StartDateTime: start, EndDateTime: start.Add(time.Hour),
+		StartDateTime: start, EndDateTime: types.NewDateTime(start.Add(time.Hour)),
 		MinPower: ptr(n("3.7")), MaxPower: ptr(n("11")),
 	}, []any{"min_power"}, []any{"max_power"})
 	roundTrip(t, "EnergySource", v230.EnergySource{Source: v230.EnergySourceCategorySolar, Percentage: n("62.5")}, []any{"percentage"})

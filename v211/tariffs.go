@@ -4,7 +4,6 @@ package v211
 
 import (
 	"github.com/shiv3/gocpi/core/types"
-	"time"
 )
 
 // Tariff: A Tariff object describes the pricing structure for a charging session.
@@ -19,10 +18,10 @@ type Tariff struct {
 	MinPrice      *Price          `json:"min_price,omitempty"`
 	MaxPrice      *Price          `json:"max_price,omitempty"`
 	Elements      []TariffElement `json:"elements" validate:"required,min=1"`
-	StartDateTime *time.Time      `json:"start_date_time,omitempty"`
-	EndDateTime   *time.Time      `json:"end_date_time,omitempty"`
+	StartDateTime *types.DateTime `json:"start_date_time,omitempty"`
+	EndDateTime   *types.DateTime `json:"end_date_time,omitempty"`
 	EnergyMix     *EnergyMix      `json:"energy_mix,omitempty"`
-	LastUpdated   time.Time       `json:"last_updated" validate:"required"`
+	LastUpdated   types.DateTime  `json:"last_updated" validate:"required"`
 }
 
 // TariffElement: A Tariff Element consists of Price Components and optional Restrictions.

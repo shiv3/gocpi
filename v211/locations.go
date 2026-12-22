@@ -4,7 +4,6 @@ package v211
 
 import (
 	"github.com/shiv3/gocpi/core/types"
-	"time"
 )
 
 // Location: The Location object describes the location and its properties where a group of EVSEs that belong together are installed.
@@ -34,7 +33,7 @@ type Location struct {
 	ChargingWhenClosed *bool                   `json:"charging_when_closed,omitempty"`
 	Images             []Image                 `json:"images,omitempty"`
 	EnergyMix          *EnergyMix              `json:"energy_mix,omitempty"`
-	LastUpdated        time.Time               `json:"last_updated" validate:"required"`
+	LastUpdated        types.DateTime          `json:"last_updated" validate:"required"`
 }
 
 // EVSE: The EVSE object describes the part of a Charging Station that controls one or more Connectors. For each EVSE, a set of Connectors is given.
@@ -51,7 +50,7 @@ type EVSE struct {
 	Directions          []DisplayText        `json:"directions,omitempty"`
 	ParkingRestrictions []ParkingRestriction `json:"parking_restrictions,omitempty"`
 	Images              []Image              `json:"images,omitempty"`
-	LastUpdated         time.Time            `json:"last_updated" validate:"required"`
+	LastUpdated         types.DateTime       `json:"last_updated" validate:"required"`
 }
 
 // Connector: A connector is the socket or cable and plug available for the EV to use.
@@ -65,7 +64,7 @@ type Connector struct {
 	MaxElectricPower   *int            `json:"max_electric_power,omitempty"`
 	TariffIds          []string        `json:"tariff_ids,omitempty"`
 	TermsAndConditions *string         `json:"terms_and_conditions,omitempty" validate:"omitempty,max=255"`
-	LastUpdated        time.Time       `json:"last_updated" validate:"required"`
+	LastUpdated        types.DateTime  `json:"last_updated" validate:"required"`
 }
 
 // LocationPatch: Partial Location object for PATCH. MUST contain last_updated.
@@ -92,7 +91,7 @@ type LocationPatch struct {
 	EnergyMix          *EnergyMix              `json:"energy_mix,omitempty"`
 	Publish            *bool                   `json:"publish,omitempty"`
 	PublishAllowedTo   []PublishTokenType      `json:"publish_allowed_to,omitempty"`
-	LastUpdated        time.Time               `json:"last_updated" validate:"required"`
+	LastUpdated        types.DateTime          `json:"last_updated" validate:"required"`
 }
 
 // EvsePatch: Partial EVSE object for PATCH. MUST contain last_updated.
@@ -109,7 +108,7 @@ type EvsePatch struct {
 	Directions          []DisplayText        `json:"directions,omitempty"`
 	ParkingRestrictions []ParkingRestriction `json:"parking_restrictions,omitempty"`
 	Images              []Image              `json:"images,omitempty"`
-	LastUpdated         time.Time            `json:"last_updated" validate:"required"`
+	LastUpdated         types.DateTime       `json:"last_updated" validate:"required"`
 }
 
 // ConnectorPatch: Partial Connector object for PATCH. MUST contain last_updated.
@@ -123,7 +122,7 @@ type ConnectorPatch struct {
 	MaxElectricPower   *int             `json:"max_electric_power,omitempty"`
 	TariffIds          []string         `json:"tariff_ids,omitempty"`
 	TermsAndConditions *string          `json:"terms_and_conditions,omitempty" validate:"omitempty,max=255"`
-	LastUpdated        time.Time        `json:"last_updated" validate:"required"`
+	LastUpdated        types.DateTime   `json:"last_updated" validate:"required"`
 }
 
 // PublishTokenType: Defines the set of token properties used to identify tokens allowed to view a Location.
@@ -137,9 +136,9 @@ type PublishTokenType struct {
 
 // StatusSchedule: A planned status update for an EVSE.
 type StatusSchedule struct {
-	PeriodBegin time.Time  `json:"period_begin" validate:"required"`
-	PeriodEnd   *time.Time `json:"period_end,omitempty"`
-	Status      Status     `json:"status" validate:"required"`
+	PeriodBegin types.DateTime  `json:"period_begin" validate:"required"`
+	PeriodEnd   *types.DateTime `json:"period_end,omitempty"`
+	Status      Status          `json:"status" validate:"required"`
 }
 
 // Status: The status of an EVSE.
@@ -320,8 +319,8 @@ type RegularHours struct {
 
 // ExceptionalPeriod: Specifies one exceptional period for operating hours.
 type ExceptionalPeriod struct {
-	PeriodBegin time.Time `json:"period_begin" validate:"required"`
-	PeriodEnd   time.Time `json:"period_end" validate:"required"`
+	PeriodBegin types.DateTime `json:"period_begin" validate:"required"`
+	PeriodEnd   types.DateTime `json:"period_end" validate:"required"`
 }
 
 // EnergyMix: Details about the energy supplied at this location.

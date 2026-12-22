@@ -13,6 +13,8 @@ import (
 	"log"
 	"time"
 
+	"github.com/shiv3/gocpi/core/types"
+
 	"github.com/shiv3/gocpi/core"
 	"github.com/shiv3/gocpi/core/status"
 	"github.com/shiv3/gocpi/core/transport"
@@ -32,7 +34,7 @@ func (cpoLocations) GetLocations(_ context.Context, _ core.PageReq) (core.Page[v
 			Address: "Pier 11", City: "Amsterdam", Country: "NLD",
 			Coordinates: v221.GeoLocation{Latitude: "52.372", Longitude: "4.900"},
 			TimeZone:    "Europe/Amsterdam",
-			LastUpdated: time.Now().UTC(),
+			LastUpdated: types.NewDateTime(time.Now()),
 		}},
 		TotalCount: 1,
 	}, nil

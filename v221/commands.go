@@ -3,7 +3,7 @@
 package v221
 
 import (
-	"time"
+	"github.com/shiv3/gocpi/core/types"
 )
 
 // CancelReservation: With CancelReservation the Sender can request the Cancel of an existing Reservation.
@@ -19,13 +19,13 @@ type CancelReservation struct {
 // A reservation can be replaced/updated by sending a RESERVE_NOW request with the same Location
 // (Charge Point) and the same reservation_id.
 type ReserveNow struct {
-	ResponseURL            string    `json:"response_url" validate:"required"`
-	Token                  Token     `json:"token" validate:"required"`
-	ExpiryDate             time.Time `json:"expiry_date" validate:"required"`
-	ReservationID          string    `json:"reservation_id" validate:"required,max=36"`
-	LocationID             string    `json:"location_id" validate:"required,max=36"`
-	EVSEUID                *string   `json:"evse_uid,omitempty" validate:"omitempty,max=36"`
-	AuthorizationReference *string   `json:"authorization_reference,omitempty" validate:"omitempty,max=36"`
+	ResponseURL            string         `json:"response_url" validate:"required"`
+	Token                  Token          `json:"token" validate:"required"`
+	ExpiryDate             types.DateTime `json:"expiry_date" validate:"required"`
+	ReservationID          string         `json:"reservation_id" validate:"required,max=36"`
+	LocationID             string         `json:"location_id" validate:"required,max=36"`
+	EVSEUID                *string        `json:"evse_uid,omitempty" validate:"omitempty,max=36"`
+	AuthorizationReference *string        `json:"authorization_reference,omitempty" validate:"omitempty,max=36"`
 }
 
 // StartSession: The evse_uid is optional. If no EVSE is specified, the Charge Point can itself decide on which EVSE

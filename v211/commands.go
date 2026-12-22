@@ -3,18 +3,18 @@
 package v211
 
 import (
-	"time"
+	"github.com/shiv3/gocpi/core/types"
 )
 
 // ReserveNow: Request to reserve an EVSE for a Token.
 type ReserveNow struct {
-	ResponseURL            string    `json:"response_url" validate:"required,max=255"`
-	Token                  Token     `json:"token" validate:"required"`
-	ExpiryDate             time.Time `json:"expiry_date" validate:"required"`
-	ReservationID          string    `json:"reservation_id" validate:"required,max=36"`
-	LocationID             string    `json:"location_id" validate:"required,max=36"`
-	EVSEUID                *string   `json:"evse_uid,omitempty" validate:"omitempty,max=36"`
-	AuthorizationReference *string   `json:"authorization_reference,omitempty" validate:"omitempty,max=36"`
+	ResponseURL            string         `json:"response_url" validate:"required,max=255"`
+	Token                  Token          `json:"token" validate:"required"`
+	ExpiryDate             types.DateTime `json:"expiry_date" validate:"required"`
+	ReservationID          string         `json:"reservation_id" validate:"required,max=36"`
+	LocationID             string         `json:"location_id" validate:"required,max=36"`
+	EVSEUID                *string        `json:"evse_uid,omitempty" validate:"omitempty,max=36"`
+	AuthorizationReference *string        `json:"authorization_reference,omitempty" validate:"omitempty,max=36"`
 }
 
 // StartSession: Request to start a charging session.

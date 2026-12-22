@@ -20,7 +20,7 @@ func requireInvalidInput(t *testing.T, err error) {
 }
 
 // energyTariff builds a single-element ENERGY tariff with the given id and price.
-func energyTariff(id string, price types.Number, start time.Time) v221.Tariff {
+func energyTariff(id string, price types.Number, start types.DateTime) v221.Tariff {
 	return v221.Tariff{
 		ID:       id,
 		Currency: "EUR",
@@ -33,7 +33,7 @@ func energyTariff(id string, price types.Number, start time.Time) v221.Tariff {
 	}
 }
 
-func energyPeriod(start time.Time, tariffID *string, kwh types.Number) v221.ChargingPeriod {
+func energyPeriod(start types.DateTime, tariffID *string, kwh types.Number) v221.ChargingPeriod {
 	return v221.ChargingPeriod{
 		StartDateTime: start,
 		TariffID:      tariffID,
@@ -43,14 +43,14 @@ func energyPeriod(start time.Time, tariffID *string, kwh types.Number) v221.Char
 
 func TestCalculateCDR_SingleEmbeddedTariff(t *testing.T) {
 	d := types.RequireNumber
-	start := time.Date(2026, 6, 24, 9, 0, 0, 0, time.UTC)
+	start := types.NewDateTime(time.Date(2026, 6, 24, 9, 0, 0, 0, time.UTC))
 	id := "a"
 	base := func(periods []v221.ChargingPeriod) v221.CDR {
 		return v221.CDR{
 			CountryCode:     "NL",
 			Currency:        "EUR",
 			StartDateTime:   start,
-			EndDateTime:     start.Add(time.Hour),
+			EndDateTime:     types.NewDateTime(start.Add(time.Hour)),
 			Tariffs:         []v221.Tariff{energyTariff(id, d("0.30"), start)},
 			ChargingPeriods: periods,
 			TotalEnergy:     d("10"),
@@ -81,20 +81,20 @@ func TestCalculateCDR_SingleEmbeddedTariff(t *testing.T) {
 
 func TestCalculateCDR_MultiTariffResolution(t *testing.T) {
 	d := types.RequireNumber
-	start := time.Date(2026, 6, 24, 9, 0, 0, 0, time.UTC)
+	start := types.NewDateTime(time.Date(2026, 6, 24, 9, 0, 0, 0, time.UTC))
 	a, b := "a", "b"
 	cdr := v221.CDR{
 		CountryCode:   "NL",
 		Currency:      "EUR",
 		StartDateTime: start,
-		EndDateTime:   start.Add(time.Hour),
+		EndDateTime:   types.NewDateTime(start.Add(time.Hour)),
 		Tariffs: []v221.Tariff{
 			energyTariff(a, d("0.30"), start),
 			energyTariff(b, d("0.50"), start),
 		},
 		ChargingPeriods: []v221.ChargingPeriod{
 			energyPeriod(start, &a, d("10")),
-			energyPeriod(start.Add(30*time.Minute), &b, d("10")),
+			energyPeriod(types.NewDateTime(start.Add(30*time.Minute)), &b, d("10")),
 		},
 		TotalEnergy: d("20"),
 		TotalTime:   d("1"),
@@ -111,20 +111,20 @@ func TestCalculateCDR_MultiTariffResolution(t *testing.T) {
 
 func TestCalculateCDR_NilTariffIDMulti(t *testing.T) {
 	d := types.RequireNumber
-	start := time.Date(2026, 6, 24, 9, 0, 0, 0, time.UTC)
+	start := types.NewDateTime(time.Date(2026, 6, 24, 9, 0, 0, 0, time.UTC))
 	a, b := "a", "b"
 	cdr := v221.CDR{
 		CountryCode:   "NL",
 		Currency:      "EUR",
 		StartDateTime: start,
-		EndDateTime:   start.Add(time.Hour),
+		EndDateTime:   types.NewDateTime(start.Add(time.Hour)),
 		Tariffs: []v221.Tariff{
 			energyTariff(a, d("0.30"), start),
 			energyTariff(b, d("0.50"), start),
 		},
 		ChargingPeriods: []v221.ChargingPeriod{
 			energyPeriod(start, &a, d("10")),
-			energyPeriod(start.Add(30*time.Minute), nil, d("10")),
+			energyPeriod(types.NewDateTime(start.Add(30*time.Minute)), nil, d("10")),
 		},
 		TotalEnergy: d("20"),
 		TotalTime:   d("1"),
@@ -141,13 +141,13 @@ func TestCalculateCDR_NilTariffIDMulti(t *testing.T) {
 
 func TestCalculateCDR_UnknownTariffID(t *testing.T) {
 	d := types.RequireNumber
-	start := time.Date(2026, 6, 24, 9, 0, 0, 0, time.UTC)
+	start := types.NewDateTime(time.Date(2026, 6, 24, 9, 0, 0, 0, time.UTC))
 	a, ghost := "a", "ghost"
 	cdr := v221.CDR{
 		CountryCode:   "NL",
 		Currency:      "EUR",
 		StartDateTime: start,
-		EndDateTime:   start.Add(time.Hour),
+		EndDateTime:   types.NewDateTime(start.Add(time.Hour)),
 		Tariffs: []v221.Tariff{
 			energyTariff(a, d("0.30"), start),
 			energyTariff("b", d("0.50"), start),
@@ -164,12 +164,12 @@ func TestCalculateCDR_UnknownTariffID(t *testing.T) {
 
 func TestCalculateCDR_EmptyTariffs(t *testing.T) {
 	d := types.RequireNumber
-	start := time.Date(2026, 6, 24, 9, 0, 0, 0, time.UTC)
+	start := types.NewDateTime(time.Date(2026, 6, 24, 9, 0, 0, 0, time.UTC))
 	cdr := v221.CDR{
 		CountryCode:     "NL",
 		Currency:        "EUR",
 		StartDateTime:   start,
-		EndDateTime:     start.Add(time.Hour),
+		EndDateTime:     types.NewDateTime(start.Add(time.Hour)),
 		ChargingPeriods: []v221.ChargingPeriod{energyPeriod(start, nil, d("10"))},
 		TotalCost:       v221.Price{ExclVAT: d("3")},
 		LastUpdated:     start,
@@ -181,14 +181,14 @@ func TestCalculateCDR_EmptyTariffs(t *testing.T) {
 
 func TestVerifyCDR_SingleEmbeddedTariff(t *testing.T) {
 	d := types.RequireNumber
-	start := time.Date(2026, 6, 24, 9, 0, 0, 0, time.UTC)
+	start := types.NewDateTime(time.Date(2026, 6, 24, 9, 0, 0, 0, time.UTC))
 	id := "a"
 	energyCost := v221.Price{ExclVAT: d("3.00")}
 	cdr := v221.CDR{
 		CountryCode:     "NL",
 		Currency:        "EUR",
 		StartDateTime:   start,
-		EndDateTime:     start.Add(time.Hour),
+		EndDateTime:     types.NewDateTime(start.Add(time.Hour)),
 		Tariffs:         []v221.Tariff{energyTariff(id, d("0.30"), start)},
 		ChargingPeriods: []v221.ChargingPeriod{energyPeriod(start, &id, d("10"))},
 		TotalEnergy:     d("10"),

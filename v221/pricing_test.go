@@ -14,7 +14,7 @@ import (
 
 func ptrInt(i int) *int { return &i }
 
-func v221Tariff(d func(string) types.Number, start time.Time) v221.Tariff {
+func v221Tariff(d func(string) types.Number, start types.DateTime) v221.Tariff {
 	return v221.Tariff{
 		ID:       "tariff-1",
 		Currency: "EUR",
@@ -30,12 +30,12 @@ func v221Tariff(d func(string) types.Number, start time.Time) v221.Tariff {
 func TestCalculateEndToEnd(t *testing.T) {
 	d := types.RequireNumber
 	utc := time.UTC
-	start := time.Date(2026, 6, 24, 9, 0, 0, 0, utc)
+	start := types.NewDateTime(time.Date(2026, 6, 24, 9, 0, 0, 0, utc))
 	cdr := v221.CDR{
 		CountryCode:   "NL",
 		Currency:      "EUR",
 		StartDateTime: start,
-		EndDateTime:   start.Add(time.Hour),
+		EndDateTime:   types.NewDateTime(start.Add(time.Hour)),
 		ChargingPeriods: []v221.ChargingPeriod{{
 			StartDateTime: start,
 			Dimensions: []v221.CdrDimension{
@@ -55,12 +55,12 @@ func TestCalculateEndToEnd(t *testing.T) {
 
 func TestUnknownDimensionWarns(t *testing.T) {
 	d := types.RequireNumber
-	start := time.Date(2026, 6, 24, 9, 0, 0, 0, time.UTC)
+	start := types.NewDateTime(time.Date(2026, 6, 24, 9, 0, 0, 0, time.UTC))
 	cdr := v221.CDR{
 		CountryCode:   "NL",
 		Currency:      "EUR",
 		StartDateTime: start,
-		EndDateTime:   start.Add(time.Hour),
+		EndDateTime:   types.NewDateTime(start.Add(time.Hour)),
 		ChargingPeriods: []v221.ChargingPeriod{{
 			StartDateTime: start,
 			Dimensions: []v221.CdrDimension{
@@ -83,12 +83,12 @@ func TestUnknownDimensionWarns(t *testing.T) {
 
 func TestKnownUnpricedDimensionNoWarn(t *testing.T) {
 	d := types.RequireNumber
-	start := time.Date(2026, 6, 24, 9, 0, 0, 0, time.UTC)
+	start := types.NewDateTime(time.Date(2026, 6, 24, 9, 0, 0, 0, time.UTC))
 	cdr := v221.CDR{
 		CountryCode:   "NL",
 		Currency:      "EUR",
 		StartDateTime: start,
-		EndDateTime:   start.Add(time.Hour),
+		EndDateTime:   types.NewDateTime(start.Add(time.Hour)),
 		ChargingPeriods: []v221.ChargingPeriod{{
 			StartDateTime: start,
 			Dimensions: []v221.CdrDimension{
@@ -112,12 +112,12 @@ func TestKnownUnpricedDimensionNoWarn(t *testing.T) {
 func TestFromCDREmbeddedTotalsMapped(t *testing.T) {
 	d := types.RequireNumber
 	utc := time.UTC
-	start := time.Date(2026, 6, 24, 9, 0, 0, 0, utc)
+	start := types.NewDateTime(time.Date(2026, 6, 24, 9, 0, 0, 0, utc))
 	cdr := v221.CDR{
 		CountryCode:   "NL",
 		Currency:      "EUR",
 		StartDateTime: start,
-		EndDateTime:   start.Add(time.Hour),
+		EndDateTime:   types.NewDateTime(start.Add(time.Hour)),
 		ChargingPeriods: []v221.ChargingPeriod{{
 			StartDateTime: start,
 			Dimensions: []v221.CdrDimension{
@@ -146,16 +146,16 @@ func TestFromCDREmbeddedTotalsMapped(t *testing.T) {
 func TestFromCDROverridesPerPeriodTariffID(t *testing.T) {
 	d := types.RequireNumber
 	utc := time.UTC
-	start := time.Date(2026, 6, 24, 9, 0, 0, 0, utc)
+	start := types.NewDateTime(time.Date(2026, 6, 24, 9, 0, 0, 0, utc))
 	a, b := "tariff-a", "tariff-b"
 	cdr := v221.CDR{
 		CountryCode:   "NL",
 		Currency:      "EUR",
 		StartDateTime: start,
-		EndDateTime:   start.Add(time.Hour),
+		EndDateTime:   types.NewDateTime(start.Add(time.Hour)),
 		ChargingPeriods: []v221.ChargingPeriod{
 			{StartDateTime: start, TariffID: &a, Dimensions: []v221.CdrDimension{{Type: "ENERGY", Volume: d("5")}}},
-			{StartDateTime: start.Add(30 * time.Minute), TariffID: &b, Dimensions: []v221.CdrDimension{{Type: "ENERGY", Volume: d("5")}}},
+			{StartDateTime: types.NewDateTime(start.Add(30 * time.Minute)), TariffID: &b, Dimensions: []v221.CdrDimension{{Type: "ENERGY", Volume: d("5")}}},
 		},
 		TotalEnergy: d("10"),
 		TotalTime:   d("1"),
@@ -178,12 +178,12 @@ func TestFromCDROverridesPerPeriodTariffID(t *testing.T) {
 func TestFromCDRRejectsDuplicateDimensionsInChargingPeriod(t *testing.T) {
 	d := types.RequireNumber
 	utc := time.UTC
-	start := time.Date(2026, 6, 24, 9, 0, 0, 0, utc)
+	start := types.NewDateTime(time.Date(2026, 6, 24, 9, 0, 0, 0, utc))
 	cdr := v221.CDR{
 		CountryCode:   "NL",
 		Currency:      "EUR",
 		StartDateTime: start,
-		EndDateTime:   start.Add(time.Hour),
+		EndDateTime:   types.NewDateTime(start.Add(time.Hour)),
 		ChargingPeriods: []v221.ChargingPeriod{{
 			StartDateTime: start,
 			Dimensions: []v221.CdrDimension{
@@ -207,7 +207,7 @@ func TestFromCDRRejectsDuplicateDimensionsInChargingPeriod(t *testing.T) {
 
 func TestReservationElementExcludedFromNormalSession(t *testing.T) {
 	d := types.RequireNumber
-	start := time.Date(2026, 6, 24, 9, 0, 0, 0, time.UTC)
+	start := types.NewDateTime(time.Date(2026, 6, 24, 9, 0, 0, 0, time.UTC))
 	reservation := v221.ReservationRestrictionTypeReservation
 	tariff := v221.Tariff{
 		Currency: "EUR",
@@ -230,7 +230,7 @@ func TestReservationElementExcludedFromNormalSession(t *testing.T) {
 		CountryCode:   "NL",
 		Currency:      "EUR",
 		StartDateTime: start,
-		EndDateTime:   start.Add(time.Hour),
+		EndDateTime:   types.NewDateTime(start.Add(time.Hour)),
 		ChargingPeriods: []v221.ChargingPeriod{{
 			StartDateTime: start,
 			Dimensions: []v221.CdrDimension{

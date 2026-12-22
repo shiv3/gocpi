@@ -3,6 +3,7 @@ package types_test
 import (
 	"encoding/json"
 	"testing"
+	"time"
 
 	"github.com/shiv3/gocpi/core/types"
 	"github.com/shopspring/decimal"
@@ -106,4 +107,76 @@ func TestNewNumberAndRequireNumber(t *testing.T) {
 	assert.True(t, types.NewNumber(d).Equal(d))
 	assert.True(t, types.RequireNumber("4.2").Equal(d))
 	assert.Panics(t, func() { types.RequireNumber("nope") })
+}
+
+func TestDateTimeUnmarshal(t *testing.T) {
+	want := time.Date(2015, 6, 29, 20, 39, 9, 0, time.UTC)
+	cases := map[string]time.Time{
+		`"2015-06-29T20:39:09Z"`:          want,
+		`"2015-06-29T20:39:09"`:           want, // no zone: UTC
+		`"2015-06-29T20:39:09.5"`:         want.Add(500 * time.Millisecond),
+		`"2015-06-29T20:39:09.123456Z"`:   want.Add(123456 * time.Microsecond),
+		`"2015-06-29T22:39:09+02:00"`:     want,
+		`"2015-06-29T15:39:09-05:00"`:     want,
+		`"2015-06-29T20:39:09.250+00:00"`: want.Add(250 * time.Millisecond),
+	}
+	for in, exp := range cases {
+		var d types.DateTime
+		require.NoError(t, json.Unmarshal([]byte(in), &d), in)
+		assert.True(t, d.Equal(exp), "%s => %s", in, d)
+		assert.Equal(t, time.UTC, d.Location(), in)
+	}
+}
+
+func TestDateTimeUnmarshalErrors(t *testing.T) {
+	for _, in := range []string{`"not a date"`, `"2015-06-29"`, `"2015-06-29 20:39:09"`, `12`, `{}`} {
+		var d types.DateTime
+		assert.Error(t, json.Unmarshal([]byte(in), &d), in)
+	}
+}
+
+func TestDateTimeMarshal(t *testing.T) {
+	cases := map[string]types.DateTime{
+		`"2015-06-29T20:39:09Z"`:     types.NewDateTime(time.Date(2015, 6, 29, 20, 39, 9, 0, time.UTC)),
+		`"2015-06-29T20:39:09.5Z"`:   types.NewDateTime(time.Date(2015, 6, 29, 20, 39, 9, 500_000_000, time.UTC)),
+		`"2015-06-29T20:39:09.123Z"`: types.NewDateTime(time.Date(2015, 6, 29, 20, 39, 9, 123_456_789, time.UTC)), // truncated to ms
+		// offset converted to UTC
+		`"2015-06-29T11:39:09Z"`: types.NewDateTime(time.Date(2015, 6, 29, 20, 39, 9, 0, time.FixedZone("JST", 9*3600))),
+		`"0001-01-01T00:00:00Z"`: {},
+	}
+	for want, d := range cases {
+		b, err := json.Marshal(d)
+		require.NoError(t, err)
+		assert.Equal(t, want, string(b))
+		assert.LessOrEqual(t, len(b)-2, 25, "spec limits DateTime to 25 characters")
+	}
+}
+
+func TestDateTimeAsLiteralStruct(t *testing.T) {
+	// A DateTime built from a +09:00 value marshals as UTC even without NewDateTime.
+	d := types.DateTime{Time: time.Date(2026, 1, 1, 9, 0, 0, 0, time.FixedZone("JST", 9*3600))}
+	b, err := json.Marshal(d)
+	require.NoError(t, err)
+	assert.Equal(t, `"2026-01-01T00:00:00Z"`, string(b))
+}
+
+type dtPayload struct {
+	Required types.DateTime  `json:"required"`
+	Optional *types.DateTime `json:"optional,omitempty"`
+}
+
+func TestDateTimeInStruct(t *testing.T) {
+	var p dtPayload
+	require.NoError(t, json.Unmarshal([]byte(`{"required":"2026-12-01T10:00:00","optional":null}`), &p))
+	assert.Equal(t, "2026-12-01T10:00:00Z", p.Required.String())
+	assert.Nil(t, p.Optional)
+
+	b, err := json.Marshal(p)
+	require.NoError(t, err)
+	assert.JSONEq(t, `{"required":"2026-12-01T10:00:00Z"}`, string(b))
+}
+
+func TestRequireDateTime(t *testing.T) {
+	assert.Equal(t, "2026-01-02T03:04:05Z", types.RequireDateTime("2026-01-02T03:04:05").String())
+	assert.Panics(t, func() { types.RequireDateTime("x") })
 }

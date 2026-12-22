@@ -4,7 +4,6 @@ package v211
 
 import (
 	"github.com/shiv3/gocpi/core/types"
-	"time"
 )
 
 // Session: Describes one charging session. Does not require energy transfer.
@@ -12,8 +11,8 @@ type Session struct {
 	CountryCode            string           `json:"country_code" validate:"required,len=2"`
 	PartyID                string           `json:"party_id" validate:"required,len=3"`
 	ID                     string           `json:"id" validate:"required,max=36"`
-	StartDateTime          time.Time        `json:"start_date_time" validate:"required"`
-	EndDateTime            *time.Time       `json:"end_date_time,omitempty"`
+	StartDateTime          types.DateTime   `json:"start_date_time" validate:"required"`
+	EndDateTime            *types.DateTime  `json:"end_date_time,omitempty"`
 	Kwh                    types.Number     `json:"kwh" validate:"required"`
 	CDRToken               CdrToken         `json:"cdr_token" validate:"required"`
 	AuthMethod             AuthMethod       `json:"auth_method" validate:"required"`
@@ -26,12 +25,12 @@ type Session struct {
 	ChargingPeriods        []ChargingPeriod `json:"charging_periods,omitempty"`
 	TotalCost              *Price           `json:"total_cost,omitempty"`
 	Status                 SessionStatus    `json:"status" validate:"required"`
-	LastUpdated            time.Time        `json:"last_updated" validate:"required"`
+	LastUpdated            types.DateTime   `json:"last_updated" validate:"required"`
 }
 
 // SessionPatch: Partial Session object for PATCH. MUST contain last_updated.
 type SessionPatch struct {
-	EndDateTime            *time.Time       `json:"end_date_time,omitempty"`
+	EndDateTime            *types.DateTime  `json:"end_date_time,omitempty"`
 	Kwh                    *types.Number    `json:"kwh,omitempty"`
 	CDRToken               *CdrToken        `json:"cdr_token,omitempty"`
 	AuthMethod             *AuthMethod      `json:"auth_method,omitempty"`
@@ -41,7 +40,7 @@ type SessionPatch struct {
 	ChargingPeriods        []ChargingPeriod `json:"charging_periods,omitempty"`
 	TotalCost              *Price           `json:"total_cost,omitempty"`
 	Status                 *SessionStatus   `json:"status,omitempty"`
-	LastUpdated            time.Time        `json:"last_updated" validate:"required"`
+	LastUpdated            types.DateTime   `json:"last_updated" validate:"required"`
 }
 
 // SessionStatus: The status of a charging session.
