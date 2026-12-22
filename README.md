@@ -117,6 +117,21 @@ v221.RegisterCPO(cpo.Mux(), "https://cpo.example/ocpi/2.2.1", v221.CPOHandlers{
 http.ListenAndServe(":8080", cpo.Handler())
 ```
 
+#### Party/path ownership check
+
+With `core.WithTokenStore(...)`, every route whose path has both `{country_code}`
+and `{party_id}` (e.g. `PUT /tokens/{country_code}/{party_id}/{token_uid}`) is
+checked after routing: the path values must equal, ignoring case, the
+`CountryCode` and `PartyID` of the `core.Party` returned by the token store, or
+one of its `Identities` (a token may cover several credentials roles with
+different country codes or party ids, e.g. a platform that is CPO and eMSP).
+On a mismatch the server answers HTTP 403 with OCPI status 2001 and your handler
+is not called, so one partner cannot push objects owned by another. Without a
+token store no party is authenticated and no check is made. Hubs and proxies,
+which forward on behalf of many parties through one authenticated connection,
+should pass `core.WithoutPartyPathCheck()` and authorise the path themselves.
+(`Party.Roles` holds role names only and is not used for the comparison.)
+
 Mount under any prefix (the handler does relative routing):
 
 ```go
