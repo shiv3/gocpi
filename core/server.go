@@ -4,6 +4,7 @@ import (
 	"context"
 	"log/slog"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/shiv3/gocpi/core/observability"
@@ -25,6 +26,8 @@ type Server struct {
 	logger     *slog.Logger
 	metrics    observability.Metrics
 	mux        *Mux
+
+	noPartyPathCheck bool
 }
 
 // ServerOption configures a Server.
@@ -49,6 +52,9 @@ func NewServer(opts ...ServerOption) *Server {
 	if s.mux == nil {
 		s.mux = &Mux{mux: http.NewServeMux()}
 	}
+	// The party/path check needs an authenticated party, so it is only active
+	// when a TokenStore is configured.
+	s.mux.checkPartyPath = s.tokenStore != nil && !s.noPartyPathCheck
 	return s
 }
 
@@ -157,6 +163,21 @@ func WithBaseURL(base string) ServerOption { return func(s *Server) { s.baseURL 
 // WithTokenStore sets the inbound credentials-token store.
 func WithTokenStore(ts TokenStore) ServerOption { return func(s *Server) { s.tokenStore = ts } }
 
+// WithoutPartyPathCheck disables the party/path ownership check.
+//
+// By default, when a TokenStore is configured, a request to a route whose
+// pattern contains both {country_code} and {party_id} path wildcards (for
+// example PUT /tokens/{country_code}/{party_id}/{token_uid}) is answered with
+// HTTP 403 and OCPI status 2001 unless those path values equal, ignoring case
+// (OCPI CiString), the CountryCode and PartyID of the authenticated Party. This
+// stops partner A from pushing objects that belong to partner B.
+//
+// Hubs and proxies authenticate one connected party but legitimately forward
+// objects on behalf of many others, so for them the path never matches the
+// token owner; they should pass this option and authorise the path themselves.
+// Without a TokenStore there is no authenticated party and no check is done.
+func WithoutPartyPathCheck() ServerOption { return func(s *Server) { s.noPartyPathCheck = true } }
+
 // WithServerLogger sets the server logger.
 func WithServerLogger(l *slog.Logger) ServerOption { return func(s *Server) { s.logger = l } }
 
@@ -179,11 +200,37 @@ func RoutingFromContext(ctx context.Context) (Routing, bool) {
 // routing, so gocpi needs no third-party router dependency.
 type Mux struct {
 	mux *http.ServeMux
+
+	// checkPartyPath makes routes with {country_code} and {party_id} wildcards
+	// reject requests whose path does not match the authenticated Party. It is
+	// set by NewServer and read at request time.
+	checkPartyPath bool
 }
 
 // Handle registers h for the given method and pattern (e.g. "GET", "/locations").
 // An empty method registers the pattern for all methods.
+//
+// When the Mux belongs to a Server with a TokenStore (and without
+// WithoutPartyPathCheck), routes whose pattern contains both {country_code} and
+// {party_id} are wrapped so the path is compared with the authenticated Party
+// after routing (ServeMux only sets path values once the pattern has matched).
 func (m *Mux) Handle(method, pattern string, h http.HandlerFunc) {
+	if hasPartyPathWildcards(pattern) {
+		inner := h
+		h = func(w http.ResponseWriter, r *http.Request) {
+			if m.checkPartyPath {
+				if p, ok := PartyFromContext(r.Context()); ok && !partyMatchesPath(p, r) {
+					_ = WriteError(w, &status.Error{
+						Code:       status.InvalidParameters,
+						Message:    "country_code/party_id in the path do not match the authenticated party",
+						HTTPStatus: http.StatusForbidden,
+					})
+					return
+				}
+			}
+			inner(w, r)
+		}
+	}
 	if method == "" {
 		m.mux.Handle(pattern, h)
 		return
@@ -194,4 +241,18 @@ func (m *Mux) Handle(method, pattern string, h http.HandlerFunc) {
 // ServeHTTP implements http.Handler.
 func (m *Mux) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	m.mux.ServeHTTP(w, r)
+}
+
+// hasPartyPathWildcards reports whether pattern has both {country_code} and
+// {party_id} wildcards.
+func hasPartyPathWildcards(pattern string) bool {
+	return strings.Contains(pattern, "{country_code}") && strings.Contains(pattern, "{party_id}")
+}
+
+// partyMatchesPath compares the request's {country_code}/{party_id} path values
+// with the party's CountryCode and PartyID, ignoring case. Party.Roles holds only
+// role names, not per-role identities, so the party's own pair is what counts.
+func partyMatchesPath(p Party, r *http.Request) bool {
+	return strings.EqualFold(r.PathValue("country_code"), p.CountryCode) &&
+		strings.EqualFold(r.PathValue("party_id"), p.PartyID)
 }
