@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/url"
+	"strconv"
 	"strings"
 
 	"github.com/shiv3/gocpi/core"
@@ -24,8 +25,14 @@ func NewChargingprofilesReceiverClient(c *core.Client, baseURL string) *Charging
 	return &ChargingprofilesReceiverClient{c: c, base: strings.TrimRight(baseURL, "/")}
 }
 
-func (x *ChargingprofilesReceiverClient) GetActiveChargingProfile(ctx context.Context, sessionID string) (ChargingProfileResponse, error) {
+func (x *ChargingprofilesReceiverClient) GetActiveChargingProfile(ctx context.Context, sessionID string, duration int, responseURL string) (ChargingProfileResponse, error) {
 	u := x.base + "/" + url.PathEscape(sessionID)
+	q := url.Values{}
+	q.Set("duration", strconv.Itoa(duration))
+	q.Set("response_url", responseURL)
+	if enc := q.Encode(); enc != "" {
+		u += "?" + enc
+	}
 	resp, err := x.c.Do(ctx, http.MethodGet, u, nil)
 	if err != nil {
 		var zero ChargingProfileResponse
@@ -46,8 +53,13 @@ func (x *ChargingprofilesReceiverClient) PutChargingProfile(ctx context.Context,
 	return out.Data, err
 }
 
-func (x *ChargingprofilesReceiverClient) DeleteChargingProfile(ctx context.Context, sessionID string) (ChargingProfileResponse, error) {
+func (x *ChargingprofilesReceiverClient) DeleteChargingProfile(ctx context.Context, sessionID string, responseURL string) (ChargingProfileResponse, error) {
 	u := x.base + "/" + url.PathEscape(sessionID)
+	q := url.Values{}
+	q.Set("response_url", responseURL)
+	if enc := q.Encode(); enc != "" {
+		u += "?" + enc
+	}
 	resp, err := x.c.Do(ctx, http.MethodDelete, u, nil)
 	if err != nil {
 		var zero ChargingProfileResponse
@@ -59,9 +71,9 @@ func (x *ChargingprofilesReceiverClient) DeleteChargingProfile(ctx context.Conte
 
 // ChargingprofilesReceiverHandler handles inbound Chargingprofiles receiver requests.
 type ChargingprofilesReceiverHandler interface {
-	GetActiveChargingProfile(ctx context.Context, sessionID string) (ChargingProfileResponse, *status.Error)
+	GetActiveChargingProfile(ctx context.Context, sessionID string, duration int, responseURL string) (ChargingProfileResponse, *status.Error)
 	PutChargingProfile(ctx context.Context, sessionID string, body SetChargingProfile) (ChargingProfileResponse, *status.Error)
-	DeleteChargingProfile(ctx context.Context, sessionID string) (ChargingProfileResponse, *status.Error)
+	DeleteChargingProfile(ctx context.Context, sessionID string, responseURL string) (ChargingProfileResponse, *status.Error)
 }
 
 // RegisterChargingprofilesReceiver registers h's routes on mux under basePath (the module mount path).
@@ -70,7 +82,18 @@ func RegisterChargingprofilesReceiver(mux *core.Mux, basePath string, h Charging
 	bu, _ := url.Parse(basePath)
 	base := strings.TrimRight(bu.Path, "/")
 	mux.Handle(http.MethodGet, base+"/{session_id}", func(w http.ResponseWriter, r *http.Request) {
-		data, herr := h.GetActiveChargingProfile(r.Context(), r.PathValue("session_id"))
+		q := r.URL.Query()
+		duration, qerr := core.RequiredQuery(q, "duration", strconv.Atoi)
+		if qerr != nil {
+			_ = core.WriteError(w, qerr)
+			return
+		}
+		responseURL, qerr := core.RequiredQuery(q, "response_url", core.ParseString)
+		if qerr != nil {
+			_ = core.WriteError(w, qerr)
+			return
+		}
+		data, herr := h.GetActiveChargingProfile(r.Context(), r.PathValue("session_id"), duration, responseURL)
 		if herr != nil {
 			_ = core.WriteError(w, herr)
 			return
@@ -91,7 +114,13 @@ func RegisterChargingprofilesReceiver(mux *core.Mux, basePath string, h Charging
 		_ = core.WriteResponse(w, http.StatusOK, data, status.Success, "")
 	})
 	mux.Handle(http.MethodDelete, base+"/{session_id}", func(w http.ResponseWriter, r *http.Request) {
-		data, herr := h.DeleteChargingProfile(r.Context(), r.PathValue("session_id"))
+		q := r.URL.Query()
+		responseURL, qerr := core.RequiredQuery(q, "response_url", core.ParseString)
+		if qerr != nil {
+			_ = core.WriteError(w, qerr)
+			return
+		}
+		data, herr := h.DeleteChargingProfile(r.Context(), r.PathValue("session_id"), responseURL)
 		if herr != nil {
 			_ = core.WriteError(w, herr)
 			return

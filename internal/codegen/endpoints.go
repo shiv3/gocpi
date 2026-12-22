@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"fmt"
+	"go/token"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -30,6 +31,9 @@ func generateAPI(schemasDir, pkg string, cfg *config) {
 		if len(ops) == 0 {
 			continue
 		}
+		for i := range ops {
+			ops[i].module, ops[i].iface = am.Module, am.Iface
+		}
 		ag := &apiGen{pkg: pkg}
 		src := ag.emit(am.Module, am.Iface, ops)
 		out := filepath.Join(pkg, am.Module+"_"+am.Iface+".go")
@@ -49,11 +53,43 @@ type operation struct {
 	ReqType    string // request body type ("" if none)
 	RespType   string // response data type ("" if none)
 	RespList   bool   // response data is a list
+
+	// QueryParams are the non-pagination query parameters declared by the
+	// operation (inline or via a $ref into a parameters.yaml).
+	QueryParams []queryParam
+	// Callback marks a sender-interface POST that the peer sends to a response_url
+	// chosen by the other party: the client takes that URL instead of building one.
+	Callback bool
+	// ReqOneOf lists the variants when the request body schema is a oneOf; ReqType
+	// is then the name of a generated sealed interface implemented by all of them.
+	ReqOneOf []string
+
+	// iface and module are filled in by generateAPI for naming generated types.
+	module, iface string
 }
+
+// queryParam is one `in: query` parameter of an operation.
+type queryParam struct {
+	Name     string // wire name, e.g. "response_url"
+	Required bool
+	Kind     string // "string", "int", "time" or "enum"
+	GoType   string // Go type of the value, e.g. "string", "int", "time.Time", "TokenType"
+}
+
+// callbackOps are the operations a sender interface exposes for the receiver to
+// POST an asynchronous result to a response_url the sender supplied earlier.
+var callbackOps = map[string]bool{
+	"senderPostCommandResult":           true,
+	"senderPostChargingProfileCallback": true,
+}
+
+// paginationParams are the query parameters handled by core.PageOpts/PageReq.
+var paginationParams = map[string]bool{"date_from": true, "date_to": true, "offset": true, "limit": true}
 
 var pathParamRe = regexp.MustCompile(`\{([^}]+)\}`)
 
 func parseInterface(path string) ([]operation, error) {
+	dir := filepath.Dir(path)
 	data, err := os.ReadFile(path)
 	if err != nil {
 		return nil, err
@@ -88,7 +124,16 @@ func parseInterface(path string) ([]operation, error) {
 				StripPath:  strip,
 				PathParams: params,
 				Paginated:  hasPaginationParams(mapGet(opNode, "parameters")),
-				ReqType:    reqBodyType(opNode),
+			}
+			op.ReqType, op.ReqOneOf = reqBodyType(opNode)
+			op.Callback = callbackOps[op.ID]
+			qp, err := queryParams(dir, mapGet(opNode, "parameters"))
+			if err != nil {
+				return nil, fmt.Errorf("%s %s: %w", path, op.ID, err)
+			}
+			op.QueryParams = qp
+			if op.ReqOneOf != nil {
+				op.ReqType = strings.TrimPrefix(methodName(op.ID), "Post") + "Body"
 			}
 			op.RespType, op.RespList = respDataType(opNode)
 			ops = append(ops, op)
@@ -149,15 +194,94 @@ func hasPaginationParams(seq *yaml.Node) bool {
 	return false
 }
 
-func reqBodyType(opNode *yaml.Node) string {
+// reqBodyType returns the request body type name, or for a oneOf body the
+// variant names (the caller then names the sealed interface).
+func reqBodyType(opNode *yaml.Node) (string, []string) {
 	rb := mapGet(opNode, "requestBody")
 	if rb == nil {
-		return ""
+		return "", nil
 	}
-	if sch := schemaOfContent(mapGet(rb, "content")); sch != nil {
-		return refName(mapGetVal(sch, "$ref"))
+	sch := schemaOfContent(mapGet(rb, "content"))
+	if sch == nil {
+		return "", nil
 	}
-	return ""
+	if one := mapGet(sch, "oneOf"); one != nil {
+		var names []string
+		for _, v := range one.Content {
+			names = append(names, refName(mapGetVal(v, "$ref")))
+		}
+		return "", names
+	}
+	return refName(mapGetVal(sch, "$ref")), nil
+}
+
+// queryParams collects the non-pagination query parameters from a parameters
+// sequence, following $refs into parameters.yaml files relative to dir.
+func queryParams(dir string, seq *yaml.Node) ([]queryParam, error) {
+	if seq == nil {
+		return nil, nil
+	}
+	var out []queryParam
+	for _, item := range seq.Content {
+		node, err := resolveParam(dir, item)
+		if err != nil {
+			return nil, err
+		}
+		if mapGetVal(node, "in") != "query" {
+			continue
+		}
+		name := mapGetVal(node, "name")
+		if paginationParams[name] {
+			continue
+		}
+		qp := queryParam{Name: name, Required: mapGetVal(node, "required") == "true"}
+		sch := mapGet(node, "schema")
+		if sch == nil {
+			return nil, fmt.Errorf("query parameter %q has no schema", name)
+		}
+		switch {
+		case mapGetVal(sch, "$ref") != "":
+			qp.Kind, qp.GoType = "enum", refName(mapGetVal(sch, "$ref"))
+		case mapGetVal(sch, "type") == "integer":
+			qp.Kind, qp.GoType = "int", "int"
+		case mapGetVal(sch, "type") == "string" && mapGetVal(sch, "format") == "date-time":
+			qp.Kind, qp.GoType = "time", "time.Time"
+		case mapGetVal(sch, "type") == "string":
+			qp.Kind, qp.GoType = "string", "string"
+		default:
+			return nil, fmt.Errorf("query parameter %q: unsupported schema", name)
+		}
+		out = append(out, qp)
+	}
+	return out, nil
+}
+
+// resolveParam returns the parameter object for item, loading the referenced
+// parameters.yaml when item is a $ref.
+func resolveParam(dir string, item *yaml.Node) (*yaml.Node, error) {
+	ref := mapGetVal(item, "$ref")
+	if ref == "" {
+		return item, nil
+	}
+	file, ptr, _ := strings.Cut(ref, "#")
+	data, err := os.ReadFile(filepath.Join(dir, file))
+	if err != nil {
+		return nil, err
+	}
+	var root yaml.Node
+	if err := yaml.Unmarshal(data, &root); err != nil {
+		return nil, fmt.Errorf("parse %s: %w", file, err)
+	}
+	if len(root.Content) == 0 {
+		return nil, fmt.Errorf("empty %s", file)
+	}
+	n := root.Content[0]
+	for _, seg := range strings.Split(strings.Trim(ptr, "/"), "/") {
+		if n = mapGet(n, seg); n == nil {
+			return nil, fmt.Errorf("unresolved reference %s", ref)
+		}
+	}
+	return n, nil
 }
 
 func schemaOfContent(content *yaml.Node) *yaml.Node {
@@ -211,6 +335,7 @@ type apiGen struct {
 	needsURL     bool
 	needsJSON    bool
 	needsStrconv bool
+	needsTime    bool
 }
 
 func (g *apiGen) emit(mod, iface string, ops []operation) []byte {
@@ -222,6 +347,8 @@ func (g *apiGen) emit(mod, iface string, ops []operation) []byte {
 	g.needsURL = true
 
 	var b bytes.Buffer
+
+	g.emitSupportTypes(&b, ops)
 
 	fmt.Fprintf(&b, "// %s calls the %s %s interface on a peer.\n", clientT, pascalWord(mod), iface)
 	fmt.Fprintf(&b, "type %s struct {\n\tc    *core.Client\n\tbase string\n}\n\n", clientT)
@@ -262,7 +389,11 @@ func (g *apiGen) emit(mod, iface string, ops []operation) []byte {
 	if g.needsStrconv {
 		hdr.WriteString("\t\"strconv\"\n")
 	}
-	hdr.WriteString("\t\"strings\"\n\n")
+	hdr.WriteString("\t\"strings\"\n")
+	if g.needsTime {
+		hdr.WriteString("\t\"time\"\n")
+	}
+	hdr.WriteString("\n")
 	hdr.WriteString("\t\"github.com/shiv3/gocpi/core\"\n")
 	hdr.WriteString("\t\"github.com/shiv3/gocpi/core/status\"\n)\n\n")
 	return append(hdr.Bytes(), b.Bytes()...)
@@ -270,10 +401,31 @@ func (g *apiGen) emit(mod, iface string, ops []operation) []byte {
 
 func (g *apiGen) emitClientMethod(b *bytes.Buffer, clientT string, op operation) {
 	name := methodName(op.ID)
+	if op.Callback {
+		fmt.Fprintf(b, "// %s POSTs the result to responseURL, the URL the peer supplied for the asynchronous\n// response; it is used as given and not derived from the client's base URL.\n", name)
+	}
 	fmt.Fprintf(b, "func (x *%s) %s(%s) %s {\n", clientT, name, g.clientArgs(op), g.clientRet(op))
-	g.emitURLBuild(b, op)
-	if op.Paginated {
+	if op.Callback {
+		b.WriteString("\tu := responseURL\n")
+	} else {
+		g.emitURLBuild(b, op)
+	}
+	if op.Paginated && len(op.QueryParams) == 0 {
 		b.WriteString("\tif q := p.Query().Encode(); q != \"\" {\n\t\tu += \"?\" + q\n\t}\n")
+	} else if len(op.QueryParams) > 0 {
+		if op.Paginated {
+			b.WriteString("\tq := p.Query()\n")
+		} else {
+			b.WriteString("\tq := url.Values{}\n")
+		}
+		for _, qp := range op.QueryParams {
+			if qp.Required {
+				fmt.Fprintf(b, "\tq.Set(%q, %s)\n", qp.Name, g.formatQuery(qp, g.paramVar(qp)))
+				continue
+			}
+			fmt.Fprintf(b, "\tif opts.%s != nil {\n\t\tq.Set(%q, %s)\n\t}\n", goFieldName(qp.Name), qp.Name, g.formatQuery(qp, "*opts."+goFieldName(qp.Name)))
+		}
+		b.WriteString("\tif enc := q.Encode(); enc != \"\" {\n\t\tu += \"?\" + enc\n\t}\n")
 	}
 	bodyArg := "nil"
 	if op.ReqType != "" {
@@ -296,16 +448,118 @@ func (g *apiGen) emitClientMethod(b *bytes.Buffer, clientT string, op operation)
 	b.WriteString("}\n\n")
 }
 
+// emitSupportTypes emits the per-operation options structs (optional query
+// parameters) and the sealed interfaces for oneOf request bodies.
+func (g *apiGen) emitSupportTypes(b *bytes.Buffer, ops []operation) {
+	for _, op := range ops {
+		if opts := g.optional(op); len(opts) > 0 {
+			t := g.optsType(op)
+			fmt.Fprintf(b, "// %s holds the optional query parameters of %s. A nil field is omitted.\n", t, methodName(op.ID))
+			fmt.Fprintf(b, "type %s struct {\n", t)
+			for _, qp := range opts {
+				if qp.Kind == "time" {
+					g.needsTime = true
+				}
+				fmt.Fprintf(b, "\t%s *%s // query parameter %q\n", goFieldName(qp.Name), qp.GoType, qp.Name)
+			}
+			b.WriteString("}\n\n")
+		}
+		if len(op.ReqOneOf) > 0 {
+			marker := "is" + op.ReqType
+			fmt.Fprintf(b, "// %s is the request body of %s: any of %s.\n// On the wire they are told apart only by the response_url they answer, so the\n// handler receives the superset %s.\n", op.ReqType, methodName(op.ID), strings.Join(op.ReqOneOf, ", "), op.ReqOneOf[0])
+			fmt.Fprintf(b, "type %s interface{ %s() }\n\n", op.ReqType, marker)
+			for _, v := range op.ReqOneOf {
+				fmt.Fprintf(b, "func (%s) %s() {}\n", v, marker)
+			}
+			b.WriteString("\n")
+		}
+	}
+}
+
+func (g *apiGen) optsType(op operation) string {
+	return pascalWord(op.module) + pascalWord(op.iface) + methodName(op.ID) + "Opts"
+}
+
+func (g *apiGen) required(op operation) []queryParam {
+	var out []queryParam
+	for _, qp := range op.QueryParams {
+		if qp.Required {
+			out = append(out, qp)
+		}
+	}
+	return out
+}
+
+func (g *apiGen) optional(op operation) []queryParam {
+	var out []queryParam
+	for _, qp := range op.QueryParams {
+		if !qp.Required {
+			out = append(out, qp)
+		}
+	}
+	return out
+}
+
+// reservedArgs are identifiers the generated bodies already use.
+var reservedArgs = map[string]bool{"ctx": true, "u": true, "q": true, "p": true, "body": true, "req": true, "opts": true, "r": true, "w": true, "h": true, "x": true, "base": true, "mux": true, "resp": true, "err": true, "data": true, "page": true, "herr": true, "qerr": true, "perr": true}
+
+// paramVar is the Go argument name for a required query parameter.
+func (g *apiGen) paramVar(qp queryParam) string {
+	n := goArgName(qp.Name)
+	if reservedArgs[n] || token.IsKeyword(n) {
+		n += "Param"
+	}
+	return n
+}
+
+// formatQuery renders expr (of qp's Go type) as a query parameter string.
+func (g *apiGen) formatQuery(qp queryParam, expr string) string {
+	switch qp.Kind {
+	case "int":
+		g.needsStrconv = true
+		return "strconv.Itoa(" + expr + ")"
+	case "time":
+		g.needsTime = true
+		return "core.FormatTime(" + expr + ")"
+	case "enum":
+		return "string(" + expr + ")"
+	}
+	return expr
+}
+
+// parseQuery is the parser function expression for qp.
+func (g *apiGen) parseQuery(qp queryParam) string {
+	switch qp.Kind {
+	case "int":
+		g.needsStrconv = true
+		return "strconv.Atoi"
+	case "time":
+		return "core.ParseTime"
+	case "enum":
+		return fmt.Sprintf("func(s string) (%[1]s, error) { return %[1]s(s), nil }", qp.GoType)
+	}
+	return "core.ParseString"
+}
+
 func (g *apiGen) clientArgs(op operation) string {
 	parts := []string{"ctx context.Context"}
+	if op.Callback {
+		parts = append(parts, "responseURL string")
+	}
 	for _, p := range op.PathParams {
 		parts = append(parts, goArgName(p)+" string")
+	}
+	for _, qp := range g.required(op) {
+		parts = append(parts, g.paramVar(qp)+" "+qp.GoType)
 	}
 	if op.Paginated {
 		parts = append(parts, "p core.PageOpts")
 	}
 	if op.ReqType != "" {
 		parts = append(parts, "body "+op.ReqType)
+	}
+	if len(g.optional(op)) > 0 {
+		parts = append(parts, "opts "+g.optsType(op))
 	}
 	return strings.Join(parts, ", ")
 }
@@ -343,11 +597,17 @@ func (g *apiGen) handlerSig(op operation) string {
 	for _, p := range op.PathParams {
 		parts = append(parts, goArgName(p)+" string")
 	}
+	for _, qp := range g.required(op) {
+		parts = append(parts, g.paramVar(qp)+" "+qp.GoType)
+	}
 	if op.Paginated {
 		parts = append(parts, "req core.PageReq")
 	}
 	if op.ReqType != "" {
-		parts = append(parts, "body "+op.ReqType)
+		parts = append(parts, "body "+g.handlerBodyType(op))
+	}
+	if len(g.optional(op)) > 0 {
+		parts = append(parts, "opts "+g.optsType(op))
 	}
 	var ret string
 	switch {
@@ -373,6 +633,15 @@ func (g *apiGen) emitRoute(b *bytes.Buffer, op operation) {
 	for _, p := range op.PathParams {
 		callArgs = append(callArgs, fmt.Sprintf("r.PathValue(%q)", p))
 	}
+	if len(op.QueryParams) > 0 {
+		b.WriteString("\t\tq := r.URL.Query()\n")
+	}
+	for _, qp := range g.required(op) {
+		v := g.paramVar(qp)
+		fmt.Fprintf(b, "\t\t%s, qerr := core.RequiredQuery(q, %q, %s)\n", v, qp.Name, g.parseQuery(qp))
+		b.WriteString("\t\tif qerr != nil {\n\t\t\t_ = core.WriteError(w, qerr)\n\t\t\treturn\n\t\t}\n")
+		callArgs = append(callArgs, v)
+	}
 	if op.Paginated {
 		b.WriteString("\t\treq, perr := core.ParsePageReq(r.URL.Query())\n")
 		b.WriteString("\t\tif perr != nil {\n\t\t\t_ = core.WriteError(w, status.GenericClient(perr.Error()))\n\t\t\treturn\n\t\t}\n")
@@ -380,9 +649,19 @@ func (g *apiGen) emitRoute(b *bytes.Buffer, op operation) {
 	}
 	if op.ReqType != "" {
 		g.needsJSON = true
-		fmt.Fprintf(b, "\t\tvar body %s\n", op.ReqType)
+		fmt.Fprintf(b, "\t\tvar body %s\n", g.handlerBodyType(op))
 		b.WriteString("\t\tif err := json.NewDecoder(r.Body).Decode(&body); err != nil {\n\t\t\t_ = core.WriteError(w, status.GenericClient(\"invalid request body\"))\n\t\t\treturn\n\t\t}\n")
 		callArgs = append(callArgs, "body")
+	}
+	if opt := g.optional(op); len(opt) > 0 {
+		fmt.Fprintf(b, "\t\tvar opts %s\n", g.optsType(op))
+		for _, qp := range opt {
+			f := goFieldName(qp.Name)
+			fmt.Fprintf(b, "\t\tv%s, qerr := core.OptionalQuery(q, %q, %s)\n", f, qp.Name, g.parseQuery(qp))
+			b.WriteString("\t\tif qerr != nil {\n\t\t\t_ = core.WriteError(w, qerr)\n\t\t\treturn\n\t\t}\n")
+			fmt.Fprintf(b, "\t\topts.%s = v%s\n", f, f)
+		}
+		callArgs = append(callArgs, "opts")
 	}
 	call := fmt.Sprintf("h.%s(%s)", name, strings.Join(callArgs, ", "))
 
@@ -404,6 +683,15 @@ func (g *apiGen) emitRoute(b *bytes.Buffer, op operation) {
 		b.WriteString("\t\t_ = core.WriteResponse(w, http.StatusOK, struct{}{}, status.Success, \"\")\n")
 	}
 	b.WriteString("\t})\n")
+}
+
+// handlerBodyType is the Go type a handler receives for the request body: the
+// declared type, or for a oneOf the first (superset) variant.
+func (g *apiGen) handlerBodyType(op operation) string {
+	if len(op.ReqOneOf) > 0 {
+		return op.ReqOneOf[0]
+	}
+	return op.ReqType
 }
 
 // methodName turns an operationId like "senderGetLocations" into "GetLocations".

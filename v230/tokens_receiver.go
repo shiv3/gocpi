@@ -13,6 +13,21 @@ import (
 	"github.com/shiv3/gocpi/core/status"
 )
 
+// TokensReceiverGetTokenOpts holds the optional query parameters of GetToken. A nil field is omitted.
+type TokensReceiverGetTokenOpts struct {
+	Type *TokenType // query parameter "type"
+}
+
+// TokensReceiverPutTokenOpts holds the optional query parameters of PutToken. A nil field is omitted.
+type TokensReceiverPutTokenOpts struct {
+	Type *TokenType // query parameter "type"
+}
+
+// TokensReceiverPatchTokenOpts holds the optional query parameters of PatchToken. A nil field is omitted.
+type TokensReceiverPatchTokenOpts struct {
+	Type *TokenType // query parameter "type"
+}
+
 // TokensReceiverClient calls the Tokens receiver interface on a peer.
 type TokensReceiverClient struct {
 	c    *core.Client
@@ -24,8 +39,15 @@ func NewTokensReceiverClient(c *core.Client, baseURL string) *TokensReceiverClie
 	return &TokensReceiverClient{c: c, base: strings.TrimRight(baseURL, "/")}
 }
 
-func (x *TokensReceiverClient) GetToken(ctx context.Context, countryCode string, partyID string, tokenUID string) (Token, error) {
+func (x *TokensReceiverClient) GetToken(ctx context.Context, countryCode string, partyID string, tokenUID string, opts TokensReceiverGetTokenOpts) (Token, error) {
 	u := x.base + "/" + url.PathEscape(countryCode) + "/" + url.PathEscape(partyID) + "/" + url.PathEscape(tokenUID)
+	q := url.Values{}
+	if opts.Type != nil {
+		q.Set("type", string(*opts.Type))
+	}
+	if enc := q.Encode(); enc != "" {
+		u += "?" + enc
+	}
 	resp, err := x.c.Do(ctx, http.MethodGet, u, nil)
 	if err != nil {
 		var zero Token
@@ -35,8 +57,15 @@ func (x *TokensReceiverClient) GetToken(ctx context.Context, countryCode string,
 	return out.Data, err
 }
 
-func (x *TokensReceiverClient) PutToken(ctx context.Context, countryCode string, partyID string, tokenUID string, body Token) error {
+func (x *TokensReceiverClient) PutToken(ctx context.Context, countryCode string, partyID string, tokenUID string, body Token, opts TokensReceiverPutTokenOpts) error {
 	u := x.base + "/" + url.PathEscape(countryCode) + "/" + url.PathEscape(partyID) + "/" + url.PathEscape(tokenUID)
+	q := url.Values{}
+	if opts.Type != nil {
+		q.Set("type", string(*opts.Type))
+	}
+	if enc := q.Encode(); enc != "" {
+		u += "?" + enc
+	}
 	resp, err := x.c.Do(ctx, http.MethodPut, u, body)
 	if err != nil {
 		return err
@@ -45,8 +74,15 @@ func (x *TokensReceiverClient) PutToken(ctx context.Context, countryCode string,
 	return err
 }
 
-func (x *TokensReceiverClient) PatchToken(ctx context.Context, countryCode string, partyID string, tokenUID string, body TokenPatch) error {
+func (x *TokensReceiverClient) PatchToken(ctx context.Context, countryCode string, partyID string, tokenUID string, body TokenPatch, opts TokensReceiverPatchTokenOpts) error {
 	u := x.base + "/" + url.PathEscape(countryCode) + "/" + url.PathEscape(partyID) + "/" + url.PathEscape(tokenUID)
+	q := url.Values{}
+	if opts.Type != nil {
+		q.Set("type", string(*opts.Type))
+	}
+	if enc := q.Encode(); enc != "" {
+		u += "?" + enc
+	}
 	resp, err := x.c.Do(ctx, http.MethodPatch, u, body)
 	if err != nil {
 		return err
@@ -57,9 +93,9 @@ func (x *TokensReceiverClient) PatchToken(ctx context.Context, countryCode strin
 
 // TokensReceiverHandler handles inbound Tokens receiver requests.
 type TokensReceiverHandler interface {
-	GetToken(ctx context.Context, countryCode string, partyID string, tokenUID string) (Token, *status.Error)
-	PutToken(ctx context.Context, countryCode string, partyID string, tokenUID string, body Token) *status.Error
-	PatchToken(ctx context.Context, countryCode string, partyID string, tokenUID string, body TokenPatch) *status.Error
+	GetToken(ctx context.Context, countryCode string, partyID string, tokenUID string, opts TokensReceiverGetTokenOpts) (Token, *status.Error)
+	PutToken(ctx context.Context, countryCode string, partyID string, tokenUID string, body Token, opts TokensReceiverPutTokenOpts) *status.Error
+	PatchToken(ctx context.Context, countryCode string, partyID string, tokenUID string, body TokenPatch, opts TokensReceiverPatchTokenOpts) *status.Error
 }
 
 // RegisterTokensReceiver registers h's routes on mux under basePath (the module mount path).
@@ -68,7 +104,15 @@ func RegisterTokensReceiver(mux *core.Mux, basePath string, h TokensReceiverHand
 	bu, _ := url.Parse(basePath)
 	base := strings.TrimRight(bu.Path, "/")
 	mux.Handle(http.MethodGet, base+"/{country_code}/{party_id}/{token_uid}", func(w http.ResponseWriter, r *http.Request) {
-		data, herr := h.GetToken(r.Context(), r.PathValue("country_code"), r.PathValue("party_id"), r.PathValue("token_uid"))
+		q := r.URL.Query()
+		var opts TokensReceiverGetTokenOpts
+		vType, qerr := core.OptionalQuery(q, "type", func(s string) (TokenType, error) { return TokenType(s), nil })
+		if qerr != nil {
+			_ = core.WriteError(w, qerr)
+			return
+		}
+		opts.Type = vType
+		data, herr := h.GetToken(r.Context(), r.PathValue("country_code"), r.PathValue("party_id"), r.PathValue("token_uid"), opts)
 		if herr != nil {
 			_ = core.WriteError(w, herr)
 			return
@@ -76,24 +120,40 @@ func RegisterTokensReceiver(mux *core.Mux, basePath string, h TokensReceiverHand
 		_ = core.WriteResponse(w, http.StatusOK, data, status.Success, "")
 	})
 	mux.Handle(http.MethodPut, base+"/{country_code}/{party_id}/{token_uid}", func(w http.ResponseWriter, r *http.Request) {
+		q := r.URL.Query()
 		var body Token
 		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
 			_ = core.WriteError(w, status.GenericClient("invalid request body"))
 			return
 		}
-		if herr := h.PutToken(r.Context(), r.PathValue("country_code"), r.PathValue("party_id"), r.PathValue("token_uid"), body); herr != nil {
+		var opts TokensReceiverPutTokenOpts
+		vType, qerr := core.OptionalQuery(q, "type", func(s string) (TokenType, error) { return TokenType(s), nil })
+		if qerr != nil {
+			_ = core.WriteError(w, qerr)
+			return
+		}
+		opts.Type = vType
+		if herr := h.PutToken(r.Context(), r.PathValue("country_code"), r.PathValue("party_id"), r.PathValue("token_uid"), body, opts); herr != nil {
 			_ = core.WriteError(w, herr)
 			return
 		}
 		_ = core.WriteResponse(w, http.StatusOK, struct{}{}, status.Success, "")
 	})
 	mux.Handle(http.MethodPatch, base+"/{country_code}/{party_id}/{token_uid}", func(w http.ResponseWriter, r *http.Request) {
+		q := r.URL.Query()
 		var body TokenPatch
 		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
 			_ = core.WriteError(w, status.GenericClient("invalid request body"))
 			return
 		}
-		if herr := h.PatchToken(r.Context(), r.PathValue("country_code"), r.PathValue("party_id"), r.PathValue("token_uid"), body); herr != nil {
+		var opts TokensReceiverPatchTokenOpts
+		vType, qerr := core.OptionalQuery(q, "type", func(s string) (TokenType, error) { return TokenType(s), nil })
+		if qerr != nil {
+			_ = core.WriteError(w, qerr)
+			return
+		}
+		opts.Type = vType
+		if herr := h.PatchToken(r.Context(), r.PathValue("country_code"), r.PathValue("party_id"), r.PathValue("token_uid"), body, opts); herr != nil {
 			_ = core.WriteError(w, herr)
 			return
 		}

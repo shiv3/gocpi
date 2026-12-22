@@ -24,8 +24,10 @@ func NewCommandsSenderClient(c *core.Client, baseURL string) *CommandsSenderClie
 	return &CommandsSenderClient{c: c, base: strings.TrimRight(baseURL, "/")}
 }
 
-func (x *CommandsSenderClient) PostCommandResult(ctx context.Context, body CommandResponse) error {
-	u := x.base
+// PostCommandResult POSTs the result to responseURL, the URL the peer supplied for the asynchronous
+// response; it is used as given and not derived from the client's base URL.
+func (x *CommandsSenderClient) PostCommandResult(ctx context.Context, responseURL string, body CommandResponse) error {
+	u := responseURL
 	resp, err := x.c.Do(ctx, http.MethodPost, u, body)
 	if err != nil {
 		return err
