@@ -106,7 +106,10 @@ Requires Go 1.26+.
 cpo := core.NewServer(core.WithBaseURL("https://cpo.example/ocpi"))
 
 // Versions + Credentials handshake endpoints.
-handshake.Mount(cpo.Mux(), handshake.ServerConfig{ /* versions, details, onRegister */ })
+// OnGet/OnUpdate/OnDelete are optional (nil => 405). A callback may return a
+// *status.Error to choose the OCPI code/HTTP status; other errors become a
+// generic 3000 and are only logged.
+handshake.Mount(cpo.Mux(), handshake.ServerConfig{ /* versions, details, OnRegister, OnGet, OnUpdate, OnDelete */ })
 
 // Functional-module endpoints for the CPO role (Locations Sender, Tokens
 // Receiver, ...). A nil handler field is skipped.
@@ -155,9 +158,18 @@ emsp := core.NewClient(core.WithToken(tokenA), core.WithRetry(3))
 // Register: discover versions, exchange credentials.
 peer, err := handshake.Register(ctx, emsp, handshake.RegisterRequest{
     PeerVersionsURL: "https://cpo.example/ocpi/versions",
-    PreferVersion:   v221.VersionNumber221,
-    OurCredentials:  ourCredentials,
+    // The highest version both sides support is chosen, limited to
+    // handshake.ImplementedVersions() (currently 2.2.1 only); narrow it with
+    // SupportedVersions or pin one with PreferVersion. Asking only for
+    // versions the package cannot speak is an error.
+    SupportedVersions: []v221.VersionNumber{v221.VersionNumber221},
+    OurCredentials:    ourCredentials,
 })
+
+// Rotate our token (PUT) or end the relationship (DELETE).
+credURL, _ := peer.CredentialsURL()
+peerCreds, err := handshake.Update(ctx, emsp, credURL, rotatedCredentials)
+err = handshake.Unregister(ctx, emsp, credURL)
 
 // Call the discovered Locations endpoint with the generated typed client.
 locURL, _ := peer.Endpoint(v221.ModuleIDLocations)
