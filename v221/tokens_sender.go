@@ -14,6 +14,11 @@ import (
 	"github.com/shiv3/gocpi/core/status"
 )
 
+// TokensSenderPostAuthorizeOpts holds the optional query parameters of PostAuthorize. A nil field is omitted.
+type TokensSenderPostAuthorizeOpts struct {
+	Type *TokenType // query parameter "type"
+}
+
 // TokensSenderClient calls the Tokens sender interface on a peer.
 type TokensSenderClient struct {
 	c    *core.Client
@@ -42,8 +47,15 @@ func (x *TokensSenderClient) GetTokens(ctx context.Context, p core.PageOpts) (co
 	return core.Page[Token]{Items: out.Data, TotalCount: total, Limit: limit, NextURL: next}, nil
 }
 
-func (x *TokensSenderClient) PostAuthorize(ctx context.Context, tokenUID string, body LocationReferences) (AuthorizationInfo, error) {
+func (x *TokensSenderClient) PostAuthorize(ctx context.Context, tokenUID string, body LocationReferences, opts TokensSenderPostAuthorizeOpts) (AuthorizationInfo, error) {
 	u := x.base + "/" + url.PathEscape(tokenUID) + "/" + "authorize"
+	q := url.Values{}
+	if opts.Type != nil {
+		q.Set("type", string(*opts.Type))
+	}
+	if enc := q.Encode(); enc != "" {
+		u += "?" + enc
+	}
 	resp, err := x.c.Do(ctx, http.MethodPost, u, body)
 	if err != nil {
 		var zero AuthorizationInfo
@@ -56,7 +68,7 @@ func (x *TokensSenderClient) PostAuthorize(ctx context.Context, tokenUID string,
 // TokensSenderHandler handles inbound Tokens sender requests.
 type TokensSenderHandler interface {
 	GetTokens(ctx context.Context, req core.PageReq) (core.Page[Token], *status.Error)
-	PostAuthorize(ctx context.Context, tokenUID string, body LocationReferences) (AuthorizationInfo, *status.Error)
+	PostAuthorize(ctx context.Context, tokenUID string, body LocationReferences, opts TokensSenderPostAuthorizeOpts) (AuthorizationInfo, *status.Error)
 }
 
 // RegisterTokensSender registers h's routes on mux under basePath (the module mount path).
@@ -85,12 +97,20 @@ func RegisterTokensSender(mux *core.Mux, basePath string, h TokensSenderHandler)
 		_ = core.WriteResponse(w, http.StatusOK, core.EmptyIfNil(page.Items), status.Success, "")
 	})
 	mux.Handle(http.MethodPost, base+"/{token_uid}/authorize", func(w http.ResponseWriter, r *http.Request) {
+		q := r.URL.Query()
 		var body LocationReferences
 		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
 			_ = core.WriteError(w, status.GenericClient("invalid request body"))
 			return
 		}
-		data, herr := h.PostAuthorize(r.Context(), r.PathValue("token_uid"), body)
+		var opts TokensSenderPostAuthorizeOpts
+		vType, qerr := core.OptionalQuery(q, "type", func(s string) (TokenType, error) { return TokenType(s), nil })
+		if qerr != nil {
+			_ = core.WriteError(w, qerr)
+			return
+		}
+		opts.Type = vType
+		data, herr := h.PostAuthorize(r.Context(), r.PathValue("token_uid"), body, opts)
 		if herr != nil {
 			_ = core.WriteError(w, herr)
 			return

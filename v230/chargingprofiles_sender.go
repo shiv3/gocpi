@@ -13,6 +13,15 @@ import (
 	"github.com/shiv3/gocpi/core/status"
 )
 
+// ChargingProfileCallbackBody is the request body of PostChargingProfileCallback: any of ActiveChargingProfileResult, ChargingProfileResult, ClearProfileResult.
+// On the wire they are told apart only by the response_url they answer, so the
+// handler receives the superset ActiveChargingProfileResult.
+type ChargingProfileCallbackBody interface{ isChargingProfileCallbackBody() }
+
+func (ActiveChargingProfileResult) isChargingProfileCallbackBody() {}
+func (ChargingProfileResult) isChargingProfileCallbackBody()       {}
+func (ClearProfileResult) isChargingProfileCallbackBody()          {}
+
 // ChargingprofilesSenderClient calls the Chargingprofiles sender interface on a peer.
 type ChargingprofilesSenderClient struct {
 	c    *core.Client
@@ -24,9 +33,11 @@ func NewChargingprofilesSenderClient(c *core.Client, baseURL string) *Chargingpr
 	return &ChargingprofilesSenderClient{c: c, base: strings.TrimRight(baseURL, "/")}
 }
 
-func (x *ChargingprofilesSenderClient) PostChargingProfileCallback(ctx context.Context) error {
-	u := x.base + "/" + "response"
-	resp, err := x.c.Do(ctx, http.MethodPost, u, nil)
+// PostChargingProfileCallback POSTs the result to responseURL, the URL the peer supplied for the asynchronous
+// response; it is used as given and not derived from the client's base URL.
+func (x *ChargingprofilesSenderClient) PostChargingProfileCallback(ctx context.Context, responseURL string, body ChargingProfileCallbackBody) error {
+	u := responseURL
+	resp, err := x.c.Do(ctx, http.MethodPost, u, body)
 	if err != nil {
 		return err
 	}
@@ -46,7 +57,7 @@ func (x *ChargingprofilesSenderClient) PutActiveChargingProfile(ctx context.Cont
 
 // ChargingprofilesSenderHandler handles inbound Chargingprofiles sender requests.
 type ChargingprofilesSenderHandler interface {
-	PostChargingProfileCallback(ctx context.Context) *status.Error
+	PostChargingProfileCallback(ctx context.Context, body ActiveChargingProfileResult) *status.Error
 	PutActiveChargingProfile(ctx context.Context, sessionID string, body ActiveChargingProfile) *status.Error
 }
 
@@ -56,7 +67,12 @@ func RegisterChargingprofilesSender(mux *core.Mux, basePath string, h Chargingpr
 	bu, _ := url.Parse(basePath)
 	base := strings.TrimRight(bu.Path, "/")
 	mux.Handle(http.MethodPost, base+"/response", func(w http.ResponseWriter, r *http.Request) {
-		if herr := h.PostChargingProfileCallback(r.Context()); herr != nil {
+		var body ActiveChargingProfileResult
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+			_ = core.WriteError(w, status.GenericClient("invalid request body"))
+			return
+		}
+		if herr := h.PostChargingProfileCallback(r.Context(), body); herr != nil {
 			_ = core.WriteError(w, herr)
 			return
 		}

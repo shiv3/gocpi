@@ -12,7 +12,14 @@ import (
 
 	"github.com/shiv3/gocpi/core"
 	"github.com/shiv3/gocpi/core/status"
+	"github.com/shiv3/gocpi/core/types"
 )
+
+// BookingsSenderGetBookingLocationsOpts holds the optional query parameters of GetBookingLocations. A nil field is omitted.
+type BookingsSenderGetBookingLocationsOpts struct {
+	TimeslotFrom *types.DateTime // query parameter "timeslot_from"
+	TimeslotTo   *types.DateTime // query parameter "timeslot_to"
+}
 
 // BookingsSenderClient calls the Bookings sender interface on a peer.
 type BookingsSenderClient struct {
@@ -25,10 +32,17 @@ func NewBookingsSenderClient(c *core.Client, baseURL string) *BookingsSenderClie
 	return &BookingsSenderClient{c: c, base: strings.TrimRight(baseURL, "/")}
 }
 
-func (x *BookingsSenderClient) GetBookingLocations(ctx context.Context, p core.PageOpts) (core.Page[BookingLocation], error) {
+func (x *BookingsSenderClient) GetBookingLocations(ctx context.Context, p core.PageOpts, opts BookingsSenderGetBookingLocationsOpts) (core.Page[BookingLocation], error) {
 	u := x.base + "/" + "booking_locations"
-	if q := p.Query().Encode(); q != "" {
-		u += "?" + q
+	q := p.Query()
+	if opts.TimeslotFrom != nil {
+		q.Set("timeslot_from", (*opts.TimeslotFrom).String())
+	}
+	if opts.TimeslotTo != nil {
+		q.Set("timeslot_to", (*opts.TimeslotTo).String())
+	}
+	if enc := q.Encode(); enc != "" {
+		u += "?" + enc
 	}
 	resp, err := x.c.Do(ctx, http.MethodGet, u, nil)
 	if err != nil {
@@ -94,7 +108,7 @@ func (x *BookingsSenderClient) PostBooking(ctx context.Context, body BookingRequ
 
 // BookingsSenderHandler handles inbound Bookings sender requests.
 type BookingsSenderHandler interface {
-	GetBookingLocations(ctx context.Context, req core.PageReq) (core.Page[BookingLocation], *status.Error)
+	GetBookingLocations(ctx context.Context, req core.PageReq, opts BookingsSenderGetBookingLocationsOpts) (core.Page[BookingLocation], *status.Error)
 	GetBookingLocation(ctx context.Context, bookingLocationID string) (BookingLocation, *status.Error)
 	GetCalendar(ctx context.Context, bookingLocationID string, calendarID string) (Calendar, *status.Error)
 	GetBookings(ctx context.Context, req core.PageReq) (core.Page[Booking], *status.Error)
@@ -107,12 +121,26 @@ func RegisterBookingsSender(mux *core.Mux, basePath string, h BookingsSenderHand
 	bu, _ := url.Parse(basePath)
 	base := strings.TrimRight(bu.Path, "/")
 	mux.Handle(http.MethodGet, base+"/booking_locations", func(w http.ResponseWriter, r *http.Request) {
+		q := r.URL.Query()
 		req, perr := core.ParsePageReq(r.URL.Query())
 		if perr != nil {
 			_ = core.WriteError(w, status.GenericClient(perr.Error()))
 			return
 		}
-		page, herr := h.GetBookingLocations(r.Context(), req)
+		var opts BookingsSenderGetBookingLocationsOpts
+		vTimeslotFrom, qerr := core.OptionalQuery(q, "timeslot_from", types.ParseDateTime)
+		if qerr != nil {
+			_ = core.WriteError(w, qerr)
+			return
+		}
+		opts.TimeslotFrom = vTimeslotFrom
+		vTimeslotTo, qerr := core.OptionalQuery(q, "timeslot_to", types.ParseDateTime)
+		if qerr != nil {
+			_ = core.WriteError(w, qerr)
+			return
+		}
+		opts.TimeslotTo = vTimeslotTo
+		page, herr := h.GetBookingLocations(r.Context(), req, opts)
 		if herr != nil {
 			_ = core.WriteError(w, herr)
 			return
