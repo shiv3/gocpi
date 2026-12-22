@@ -149,7 +149,7 @@ func TestSessionMarshalsNumbers(t *testing.T) {
 		[]any{"kwh"}, []any{"total_cost", "before_taxes"}, []any{"total_cost", "taxes", 0, "amount"},
 		[]any{"charging_periods", 0, "dimensions", 0, "volume"})
 
-	patch := v230.SessionPatch{Kwh: ptr(n("19.5")), LastUpdated: start}
+	patch := v230.SessionPatch{Kwh: types.Some(n("19.5")), LastUpdated: start}
 	roundTrip(t, "SessionPatch", patch, []any{"kwh"})
 }
 

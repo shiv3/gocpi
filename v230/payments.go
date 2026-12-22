@@ -3,6 +3,7 @@
 package v230
 
 import (
+	"github.com/shiv3/gocpi/core"
 	"github.com/shiv3/gocpi/core/types"
 )
 
@@ -30,8 +31,8 @@ type Terminal struct {
 
 // TerminalPatch: Partial Terminal object for PATCH requests. Only fields present will be updated.
 type TerminalPatch struct {
-	LocationIds []string `json:"location_ids,omitempty"`
-	EVSEUids    []string `json:"evse_uids,omitempty"`
+	LocationIds types.Nullable[[]string] `json:"location_ids,omitzero"`
+	EVSEUids    types.Nullable[[]string] `json:"evse_uids,omitzero"`
 }
 
 // FinancialAdviceConfirmation: A FinancialAdviceConfirmation contains the result of a financial advice
@@ -84,3 +85,10 @@ const (
 	CaptureStatusCodePartialSuccess CaptureStatusCode = "PARTIAL_SUCCESS"
 	CaptureStatusCodeFailed         CaptureStatusCode = "FAILED"
 )
+
+// Make `validate` tags on Nullable PATCH fields apply to the held value.
+func init() {
+	core.RegisterNullable(
+		types.Nullable[[]string]{},
+	)
+}

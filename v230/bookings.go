@@ -3,6 +3,7 @@
 package v230
 
 import (
+	"github.com/shiv3/gocpi/core"
 	"github.com/shiv3/gocpi/core/types"
 )
 
@@ -209,35 +210,56 @@ const (
 
 // BookingLocationPatch: Partial BookingLocation for PATCH requests. Only fields present will be updated. last_updated is required.
 type BookingLocationPatch struct {
-	BookingOption *BookingOption `json:"booking_option,omitempty"`
-	Policy        *Policy        `json:"policy,omitempty"`
-	TariffIds     []string       `json:"tariff_ids,omitempty"`
-	BookingTerms  *BookingTerms  `json:"booking_terms,omitempty"`
-	Calendars     []Calendar     `json:"calendars,omitempty"`
-	LastUpdated   types.DateTime `json:"last_updated" validate:"required"`
+	BookingOption types.Nullable[BookingOption] `json:"booking_option,omitzero"`
+	Policy        types.Nullable[Policy]        `json:"policy,omitzero"`
+	TariffIds     types.Nullable[[]string]      `json:"tariff_ids,omitzero"`
+	BookingTerms  types.Nullable[BookingTerms]  `json:"booking_terms,omitzero"`
+	Calendars     types.Nullable[[]Calendar]    `json:"calendars,omitzero"`
+	LastUpdated   types.DateTime                `json:"last_updated" validate:"required"`
 }
 
 // BookingPatch: Partial Booking for PATCH requests. Only fields present will be updated. last_updated is required.
 type BookingPatch struct {
-	BookingOption          *BookingOption         `json:"booking_option,omitempty"`
-	LocationID             *string                `json:"location_id,omitempty" validate:"omitempty,max=36"`
-	BookingTokens          []BookingToken         `json:"booking_tokens,omitempty"`
-	TariffIds              []string               `json:"tariff_ids,omitempty"`
-	Period                 *Timeslot              `json:"period,omitempty"`
-	ReservationStatus      *ReservationStatus     `json:"reservation_status,omitempty"`
-	Canceled               *Cancellation          `json:"canceled,omitempty"`
-	AccessInformation      []AccessInformation    `json:"access_information,omitempty"`
-	AuthorizationReference *string                `json:"authorization_reference,omitempty" validate:"omitempty,max=36"`
-	BookingTerms           *BookingTerms          `json:"booking_terms,omitempty"`
-	BookingRequests        []BookingRequestStatus `json:"booking_requests,omitempty"`
-	LastUpdated            types.DateTime         `json:"last_updated" validate:"required"`
+	BookingOption          types.Nullable[BookingOption]          `json:"booking_option,omitzero"`
+	LocationID             types.Nullable[string]                 `json:"location_id,omitzero" validate:"omitempty,max=36"`
+	BookingTokens          types.Nullable[[]BookingToken]         `json:"booking_tokens,omitzero"`
+	TariffIds              types.Nullable[[]string]               `json:"tariff_ids,omitzero"`
+	Period                 types.Nullable[Timeslot]               `json:"period,omitzero"`
+	ReservationStatus      types.Nullable[ReservationStatus]      `json:"reservation_status,omitzero"`
+	Canceled               types.Nullable[Cancellation]           `json:"canceled,omitzero"`
+	AccessInformation      types.Nullable[[]AccessInformation]    `json:"access_information,omitzero"`
+	AuthorizationReference types.Nullable[string]                 `json:"authorization_reference,omitzero" validate:"omitempty,max=36"`
+	BookingTerms           types.Nullable[BookingTerms]           `json:"booking_terms,omitzero"`
+	BookingRequests        types.Nullable[[]BookingRequestStatus] `json:"booking_requests,omitzero"`
+	LastUpdated            types.DateTime                         `json:"last_updated" validate:"required"`
 }
 
 // CalendarPatch: Partial Calendar for PATCH requests. Only fields present will be updated. last_updated is required.
 type CalendarPatch struct {
-	BeginFrom          *types.DateTime `json:"begin_from,omitempty"`
-	EndBefore          *types.DateTime `json:"end_before,omitempty"`
-	TimeslotIncrement  *int            `json:"timeslot_increment,omitempty"`
-	AvailableTimeslots []Timeslot      `json:"available_timeslots,omitempty"`
-	LastUpdated        types.DateTime  `json:"last_updated" validate:"required"`
+	BeginFrom          types.Nullable[types.DateTime] `json:"begin_from,omitzero"`
+	EndBefore          types.Nullable[types.DateTime] `json:"end_before,omitzero"`
+	TimeslotIncrement  types.Nullable[int]            `json:"timeslot_increment,omitzero"`
+	AvailableTimeslots types.Nullable[[]Timeslot]     `json:"available_timeslots,omitzero"`
+	LastUpdated        types.DateTime                 `json:"last_updated" validate:"required"`
+}
+
+// Make `validate` tags on Nullable PATCH fields apply to the held value.
+func init() {
+	core.RegisterNullable(
+		types.Nullable[BookingOption]{},
+		types.Nullable[BookingTerms]{},
+		types.Nullable[Cancellation]{},
+		types.Nullable[Policy]{},
+		types.Nullable[ReservationStatus]{},
+		types.Nullable[Timeslot]{},
+		types.Nullable[[]AccessInformation]{},
+		types.Nullable[[]BookingRequestStatus]{},
+		types.Nullable[[]BookingToken]{},
+		types.Nullable[[]Calendar]{},
+		types.Nullable[[]Timeslot]{},
+		types.Nullable[[]string]{},
+		types.Nullable[int]{},
+		types.Nullable[string]{},
+		types.Nullable[types.DateTime]{},
+	)
 }

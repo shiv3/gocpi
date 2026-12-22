@@ -3,6 +3,7 @@
 package v221
 
 import (
+	"github.com/shiv3/gocpi/core"
 	"github.com/shiv3/gocpi/core/types"
 )
 
@@ -39,21 +40,21 @@ type Session struct {
 // charging_periods list is omitted (or contains an empty list), no changes SHALL be made to
 // the existing list of charging_periods.
 type SessionPatch struct {
-	StartDateTime          *types.DateTime  `json:"start_date_time,omitempty"`
-	EndDateTime            *types.DateTime  `json:"end_date_time,omitempty"`
-	Kwh                    *types.Number    `json:"kwh,omitempty"`
-	CDRToken               *CdrToken        `json:"cdr_token,omitempty"`
-	AuthMethod             *AuthMethod      `json:"auth_method,omitempty"`
-	AuthorizationReference *string          `json:"authorization_reference,omitempty" validate:"omitempty,max=36"`
-	LocationID             *string          `json:"location_id,omitempty" validate:"omitempty,max=36"`
-	EVSEUID                *string          `json:"evse_uid,omitempty" validate:"omitempty,max=36"`
-	ConnectorID            *string          `json:"connector_id,omitempty" validate:"omitempty,max=36"`
-	MeterID                *string          `json:"meter_id,omitempty" validate:"omitempty,max=255"`
-	Currency               *string          `json:"currency,omitempty" validate:"omitempty,len=3"`
-	ChargingPeriods        []ChargingPeriod `json:"charging_periods,omitempty"`
-	TotalCost              *Price           `json:"total_cost,omitempty"`
-	Status                 *SessionStatus   `json:"status,omitempty"`
-	LastUpdated            types.DateTime   `json:"last_updated" validate:"required"`
+	StartDateTime          types.Nullable[types.DateTime]   `json:"start_date_time,omitzero"`
+	EndDateTime            types.Nullable[types.DateTime]   `json:"end_date_time,omitzero"`
+	Kwh                    types.Nullable[types.Number]     `json:"kwh,omitzero"`
+	CDRToken               types.Nullable[CdrToken]         `json:"cdr_token,omitzero"`
+	AuthMethod             types.Nullable[AuthMethod]       `json:"auth_method,omitzero"`
+	AuthorizationReference types.Nullable[string]           `json:"authorization_reference,omitzero" validate:"omitempty,max=36"`
+	LocationID             types.Nullable[string]           `json:"location_id,omitzero" validate:"omitempty,max=36"`
+	EVSEUID                types.Nullable[string]           `json:"evse_uid,omitzero" validate:"omitempty,max=36"`
+	ConnectorID            types.Nullable[string]           `json:"connector_id,omitzero" validate:"omitempty,max=36"`
+	MeterID                types.Nullable[string]           `json:"meter_id,omitzero" validate:"omitempty,max=255"`
+	Currency               types.Nullable[string]           `json:"currency,omitzero" validate:"omitempty,len=3"`
+	ChargingPeriods        types.Nullable[[]ChargingPeriod] `json:"charging_periods,omitzero"`
+	TotalCost              types.Nullable[Price]            `json:"total_cost,omitzero"`
+	Status                 types.Nullable[SessionStatus]    `json:"status,omitzero"`
+	LastUpdated            types.DateTime                   `json:"last_updated" validate:"required"`
 }
 
 // ChargingPreferences: Contains the charging preferences of an EV driver.
@@ -95,3 +96,17 @@ const (
 	ChargingPreferencesResponseNotPossible             ChargingPreferencesResponse = "NOT_POSSIBLE"
 	ChargingPreferencesResponseProfileTypeNotSupported ChargingPreferencesResponse = "PROFILE_TYPE_NOT_SUPPORTED"
 )
+
+// Make `validate` tags on Nullable PATCH fields apply to the held value.
+func init() {
+	core.RegisterNullable(
+		types.Nullable[AuthMethod]{},
+		types.Nullable[CdrToken]{},
+		types.Nullable[Price]{},
+		types.Nullable[SessionStatus]{},
+		types.Nullable[[]ChargingPeriod]{},
+		types.Nullable[string]{},
+		types.Nullable[types.DateTime]{},
+		types.Nullable[types.Number]{},
+	)
+}

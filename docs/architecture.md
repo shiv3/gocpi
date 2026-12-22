@@ -44,7 +44,10 @@ interfaces (sender/receiver), and the role→module mapping. From this it emits:
    zone-less timestamps as UTC and always marshals UTC with a `Z`. `types.Number` (package `core/types`) wraps
    `decimal.Decimal` and always marshals as an unquoted JSON number, as OCPI
    requires; it accepts numbers and quoted numbers on input. Use
-   `types.NewNumber` / `types.RequireNumber` to construct values.
+   `types.NewNumber` / `types.RequireNumber` to construct values. Optional fields
+   of `*Patch` types are `types.Nullable[T]` (unset / null / value, `omitzero`),
+   so PATCH can clear a field; generated packages register each instantiation
+   with `core.RegisterNullable` so `validate` tags still apply.
 2. **clients + server handlers** — from each module's interface YAML: typed
    client methods (path params, pagination, request/response bodies) and a
    handler interface + `RegisterXxx` route wiring.

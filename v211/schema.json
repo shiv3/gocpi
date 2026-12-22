@@ -483,42 +483,105 @@
     "ConnectorPatch": {
       "properties": {
         "format": {
-          "$ref": "#/$defs/ConnectorFormat"
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ConnectorFormat"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "id": {
-          "maxLength": 36,
-          "type": "string"
+          "anyOf": [
+            {
+              "maxLength": 36,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "last_updated": {
           "format": "date-time",
           "type": "string"
         },
         "max_amperage": {
-          "type": "integer"
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "max_electric_power": {
-          "type": "integer"
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "max_voltage": {
-          "type": "integer"
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "power_type": {
-          "$ref": "#/$defs/PowerType"
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PowerType"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "standard": {
-          "$ref": "#/$defs/ConnectorType"
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ConnectorType"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "tariff_ids": {
-          "items": {
-            "maxLength": 36,
-            "type": "string"
-          },
-          "type": "array"
+          "anyOf": [
+            {
+              "items": {
+                "maxLength": 36,
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "terms_and_conditions": {
-          "format": "uri",
-          "maxLength": 255,
-          "type": "string"
+          "anyOf": [
+            {
+              "format": "uri",
+              "maxLength": 255,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
@@ -830,66 +893,150 @@
     "EvsePatch": {
       "properties": {
         "capabilities": {
-          "items": {
-            "$ref": "#/$defs/Capability"
-          },
-          "type": "array"
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/Capability"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "connectors": {
-          "items": {
-            "$ref": "#/$defs/Connector"
-          },
-          "type": "array"
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/Connector"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "coordinates": {
-          "$ref": "#/$defs/GeoLocation"
+          "anyOf": [
+            {
+              "$ref": "#/$defs/GeoLocation"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "directions": {
-          "items": {
-            "$ref": "#/$defs/DisplayText"
-          },
-          "type": "array"
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/DisplayText"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "evse_id": {
-          "maxLength": 48,
-          "type": "string"
+          "anyOf": [
+            {
+              "maxLength": 48,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "floor_level": {
-          "maxLength": 4,
-          "type": "string"
+          "anyOf": [
+            {
+              "maxLength": 4,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "images": {
-          "items": {
-            "$ref": "#/$defs/Image"
-          },
-          "type": "array"
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/Image"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "last_updated": {
           "format": "date-time",
           "type": "string"
         },
         "parking_restrictions": {
-          "items": {
-            "$ref": "#/$defs/ParkingRestriction"
-          },
-          "type": "array"
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/ParkingRestriction"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "physical_reference": {
-          "maxLength": 16,
-          "type": "string"
+          "anyOf": [
+            {
+              "maxLength": 16,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "status": {
-          "$ref": "#/$defs/Status"
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Status"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "status_schedule": {
-          "items": {
-            "$ref": "#/$defs/StatusSchedule"
-          },
-          "type": "array"
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/StatusSchedule"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "uid": {
-          "maxLength": 36,
-          "type": "string"
+          "anyOf": [
+            {
+              "maxLength": 36,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
@@ -1166,99 +1313,253 @@
     "LocationPatch": {
       "properties": {
         "address": {
-          "maxLength": 45,
-          "type": "string"
+          "anyOf": [
+            {
+              "maxLength": 45,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "charging_when_closed": {
-          "type": "boolean"
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "city": {
-          "maxLength": 45,
-          "type": "string"
+          "anyOf": [
+            {
+              "maxLength": 45,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "coordinates": {
-          "$ref": "#/$defs/GeoLocation"
+          "anyOf": [
+            {
+              "$ref": "#/$defs/GeoLocation"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "country": {
-          "maxLength": 3,
-          "type": "string"
+          "anyOf": [
+            {
+              "maxLength": 3,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "directions": {
-          "items": {
-            "$ref": "#/$defs/DisplayText"
-          },
-          "type": "array"
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/DisplayText"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "energy_mix": {
-          "$ref": "#/$defs/EnergyMix"
+          "anyOf": [
+            {
+              "$ref": "#/$defs/EnergyMix"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "evses": {
-          "items": {
-            "$ref": "#/$defs/EVSE"
-          },
-          "type": "array"
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/EVSE"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "facilities": {
-          "items": {
-            "$ref": "#/$defs/Facility"
-          },
-          "type": "array"
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/Facility"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "images": {
-          "items": {
-            "$ref": "#/$defs/Image"
-          },
-          "type": "array"
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/Image"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "last_updated": {
           "format": "date-time",
           "type": "string"
         },
         "name": {
-          "maxLength": 255,
-          "type": "string"
+          "anyOf": [
+            {
+              "maxLength": 255,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "opening_times": {
-          "$ref": "#/$defs/Hours"
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Hours"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "operator": {
-          "$ref": "#/$defs/BusinessDetails"
+          "anyOf": [
+            {
+              "$ref": "#/$defs/BusinessDetails"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "owner": {
-          "$ref": "#/$defs/BusinessDetails"
+          "anyOf": [
+            {
+              "$ref": "#/$defs/BusinessDetails"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "parking_type": {
-          "$ref": "#/$defs/ParkingType"
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ParkingType"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "postal_code": {
-          "maxLength": 10,
-          "type": "string"
+          "anyOf": [
+            {
+              "maxLength": 10,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "publish": {
-          "type": "boolean"
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "publish_allowed_to": {
-          "items": {
-            "$ref": "#/$defs/PublishTokenType"
-          },
-          "type": "array"
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/PublishTokenType"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "related_locations": {
-          "items": {
-            "$ref": "#/$defs/AdditionalGeoLocation"
-          },
-          "type": "array"
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/AdditionalGeoLocation"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "state": {
-          "maxLength": 20,
-          "type": "string"
+          "anyOf": [
+            {
+              "maxLength": 20,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "suboperator": {
-          "$ref": "#/$defs/BusinessDetails"
+          "anyOf": [
+            {
+              "$ref": "#/$defs/BusinessDetails"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "time_zone": {
-          "maxLength": 255,
-          "type": "string"
+          "anyOf": [
+            {
+              "maxLength": 255,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
@@ -1559,45 +1860,115 @@
     "SessionPatch": {
       "properties": {
         "auth_method": {
-          "$ref": "#/$defs/AuthMethod"
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AuthMethod"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "authorization_reference": {
-          "maxLength": 36,
-          "type": "string"
+          "anyOf": [
+            {
+              "maxLength": 36,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "cdr_token": {
-          "$ref": "#/$defs/CdrToken"
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CdrToken"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "charging_periods": {
-          "items": {
-            "$ref": "#/$defs/ChargingPeriod"
-          },
-          "type": "array"
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/ChargingPeriod"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "currency": {
-          "maxLength": 3,
-          "type": "string"
+          "anyOf": [
+            {
+              "maxLength": 3,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "end_date_time": {
-          "format": "date-time",
-          "type": "string"
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "kwh": {
-          "type": "number"
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "last_updated": {
           "format": "date-time",
           "type": "string"
         },
         "meter_id": {
-          "maxLength": 255,
-          "type": "string"
+          "anyOf": [
+            {
+              "maxLength": 255,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "status": {
-          "$ref": "#/$defs/SessionStatus"
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SessionStatus"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "total_cost": {
-          "$ref": "#/$defs/Price"
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Price"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
@@ -1990,45 +2361,115 @@
     "TokenPatch": {
       "properties": {
         "contract_id": {
-          "maxLength": 36,
-          "type": "string"
+          "anyOf": [
+            {
+              "maxLength": 36,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "default_profile_type": {
-          "maxLength": 32,
-          "type": "string"
+          "anyOf": [
+            {
+              "maxLength": 32,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "energy_contract": {
-          "$ref": "#/$defs/EnergyContract"
+          "anyOf": [
+            {
+              "$ref": "#/$defs/EnergyContract"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "group_id": {
-          "maxLength": 36,
-          "type": "string"
+          "anyOf": [
+            {
+              "maxLength": 36,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "issuer": {
-          "maxLength": 64,
-          "type": "string"
+          "anyOf": [
+            {
+              "maxLength": 64,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "language": {
-          "maxLength": 2,
-          "minLength": 2,
-          "type": "string"
+          "anyOf": [
+            {
+              "maxLength": 2,
+              "minLength": 2,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "last_updated": {
           "format": "date-time",
           "type": "string"
         },
         "type": {
-          "$ref": "#/$defs/TokenType"
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TokenType"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "valid": {
-          "type": "boolean"
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "visual_number": {
-          "maxLength": 64,
-          "type": "string"
+          "anyOf": [
+            {
+              "maxLength": 64,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "whitelist": {
-          "$ref": "#/$defs/WhitelistType"
+          "anyOf": [
+            {
+              "$ref": "#/$defs/WhitelistType"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [

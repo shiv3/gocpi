@@ -210,6 +210,8 @@ func decodeSchema(n *yaml.Node) *jsonSchema {
 type generator struct {
 	pkg       string
 	needTypes bool
+	needCore  bool
+	nullables map[string]bool // Nullable instantiations used by Patch structs
 }
 
 func (g *generator) genTypes(doc *schemaDoc) []byte {
@@ -238,6 +240,9 @@ func (g *generator) genTypes(doc *schemaDoc) []byte {
 	if g.needTypes {
 		imps = append(imps, "github.com/shiv3/gocpi/core/types")
 	}
+	if g.needCore {
+		imps = append(imps, "github.com/shiv3/gocpi/core")
+	}
 	sort.Strings(imps)
 	if len(imps) > 0 {
 		hdr.WriteString("import (\n")
@@ -246,18 +251,49 @@ func (g *generator) genTypes(doc *schemaDoc) []byte {
 		}
 		hdr.WriteString(")\n\n")
 	}
-	return append(hdr.Bytes(), body.Bytes()...)
+	out := append(hdr.Bytes(), body.Bytes()...)
+	if len(g.nullables) > 0 {
+		// go-playground/validator cannot see through a generic struct, so register
+		// each Nullable instantiation used here; its tags then apply to the value.
+		insts := make([]string, 0, len(g.nullables))
+		for t := range g.nullables {
+			insts = append(insts, t+"{}")
+		}
+		sort.Strings(insts)
+		out = append(out, "// Make `validate` tags on Nullable PATCH fields apply to the held value.\nfunc init() {\n\tcore.RegisterNullable(\n"...)
+		for _, in := range insts {
+			out = append(out, "\t\t"+in+",\n"...)
+		}
+		out = append(out, "\t)\n}\n"...)
+	}
+	return out
 }
+
+// isPatchSchema reports whether the schema named name is an OCPI PATCH object.
+// Every vendored version names them <Type>Patch (SessionPatch, LocationPatch, ...).
+func isPatchSchema(name string) bool { return strings.HasSuffix(name, "Patch") }
 
 func (g *generator) emitStruct(b *bytes.Buffer, name string, s *jsonSchema) {
 	writeDoc(b, name, s.Description)
 	fmt.Fprintf(b, "type %s struct {\n", name)
 	req := toSet(s.Required)
+	patch := isPatchSchema(name)
 	for _, p := range s.Properties {
 		typ := g.goType(p.Sch)
 		required := req[p.Name]
 		jsonTag := p.Name
-		if !required {
+		switch {
+		case required:
+		case patch:
+			// PATCH distinguishes "not sent" from "clear this field" (null).
+			typ = "types.Nullable[" + typ + "]"
+			g.needTypes, g.needCore = true, true
+			if g.nullables == nil {
+				g.nullables = map[string]bool{}
+			}
+			g.nullables[typ] = true
+			jsonTag += ",omitzero"
+		default:
 			if !strings.HasPrefix(typ, "[]") {
 				typ = "*" + typ
 			}
