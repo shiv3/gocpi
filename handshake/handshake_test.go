@@ -295,3 +295,26 @@ func TestVersionNegotiation(t *testing.T) {
 	_, err = Register(ctx, newClient(all...), RegisterRequest{PeerVersionsURL: base + "/versions", PreferVersion: "2.3.0"})
 	require.ErrorContains(t, err, "not implemented")
 }
+
+func TestPeerEndpointForRole(t *testing.T) {
+	p := Peer{Endpoints: []v221.Endpoint{
+		{Identifier: v221.ModuleIDTokens, Role: v221.InterfaceRoleSender, URL: "https://peer/tokens-sender"},
+		{Identifier: v221.ModuleIDTokens, Role: v221.InterfaceRoleReceiver, URL: "https://peer/tokens-receiver"},
+		{Identifier: v221.ModuleIDLocations, Role: v221.InterfaceRoleSender, URL: "https://peer/locations"},
+	}}
+
+	u, ok := p.EndpointForRole(v221.ModuleIDTokens, v221.InterfaceRoleReceiver)
+	require.True(t, ok)
+	require.Equal(t, "https://peer/tokens-receiver", u)
+	u, ok = p.EndpointForRole(v221.ModuleIDTokens, v221.InterfaceRoleSender)
+	require.True(t, ok)
+	require.Equal(t, "https://peer/tokens-sender", u)
+
+	_, ok = p.EndpointForRole(v221.ModuleIDLocations, v221.InterfaceRoleReceiver)
+	require.False(t, ok, "module advertised only as SENDER")
+
+	// Endpoint keeps returning the first match, whatever the role.
+	u, ok = p.Endpoint(v221.ModuleIDTokens)
+	require.True(t, ok)
+	require.Equal(t, "https://peer/tokens-sender", u)
+}

@@ -47,9 +47,25 @@ type Peer struct {
 }
 
 // Endpoint returns the URL the peer advertised for the given module, if any.
+// It ignores the interface role and returns the first match, so for a peer
+// that exposes both the SENDER and the RECEIVER interface of a module use
+// EndpointForRole.
 func (p Peer) Endpoint(id v221.ModuleID) (string, bool) {
 	for _, e := range p.Endpoints {
 		if e.Identifier == id {
+			return e.URL, true
+		}
+	}
+	return "", false
+}
+
+// EndpointForRole returns the URL the peer advertised for the given module and
+// interface role (SENDER or RECEIVER), if any. The role is the peer's own
+// interface role: a CPO's SENDER interface is where an eMSP pulls from, its
+// RECEIVER interface is where an eMSP pushes to.
+func (p Peer) EndpointForRole(id v221.ModuleID, role v221.InterfaceRole) (string, bool) {
+	for _, e := range p.Endpoints {
+		if e.Identifier == id && e.Role == role {
 			return e.URL, true
 		}
 	}
