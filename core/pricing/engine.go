@@ -255,6 +255,17 @@ func Calculate(in Input, opts Options) (Report, error) {
 	}
 	rep.TotalFixedCost, rep.Dimensions[Flat] = priceFlatDimension(flatComps)
 
+	// Fill AfterTaxes on every sub-total whose taxes make it derivable, so a
+	// report can be copied into a CDR (excl + incl) and verified again.
+	rep.TotalEnergyCost = withAfterTaxes(rep.TotalEnergyCost)
+	rep.TotalTimeCost = withAfterTaxes(rep.TotalTimeCost)
+	rep.TotalParkingCost = withAfterTaxes(rep.TotalParkingCost)
+	rep.TotalFixedCost = withAfterTaxes(rep.TotalFixedCost)
+	rep.Dimensions[Energy] = Dimension{Volume: rep.Dimensions[Energy].Volume, Cost: rep.TotalEnergyCost}
+	rep.Dimensions[Time] = Dimension{Volume: rep.Dimensions[Time].Volume, Cost: rep.TotalTimeCost}
+	rep.Dimensions[ParkingTime] = Dimension{Volume: rep.Dimensions[ParkingTime].Volume, Cost: rep.TotalParkingCost}
+	rep.Dimensions[Flat] = Dimension{Volume: rep.Dimensions[Flat].Volume, Cost: rep.TotalFixedCost}
+
 	preClampBefore := rep.TotalEnergyCost.BeforeTaxes.
 		Add(rep.TotalTimeCost.BeforeTaxes).
 		Add(rep.TotalParkingCost.BeforeTaxes).
@@ -607,6 +618,18 @@ func priceFlatDimension(comps []pricedFlat) (Money, Dimension) {
 	}
 
 	return money, Dimension{Volume: decimal.NewFromInt(int64(len(comps))), Cost: money}
+}
+
+// withAfterTaxes returns m with AfterTaxes set from its tax lines when it has
+// taxes, no AfterTaxes yet and the tax total is derivable.
+func withAfterTaxes(m Money) Money {
+	if m.AfterTaxes != nil || len(m.Taxes) == 0 {
+		return m
+	}
+	if after, ok := m.afterTax(); ok {
+		m.AfterTaxes = &after
+	}
+	return m
 }
 
 func roundMoney(m Money, precision int) Money {

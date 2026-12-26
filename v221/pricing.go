@@ -398,3 +398,38 @@ func timePtr(d *types.DateTime) *time.Time {
 	}
 	return &d.Time
 }
+
+// ApplyPricingReport writes the totals of a pricing report into the CDR:
+// total_cost always, and total_energy_cost, total_time_cost,
+// total_parking_cost and total_fixed_cost when that sub-total is non-zero, plus
+// total_reservation_cost when the report has one. excl_vat is the report's
+// BeforeTaxes and incl_vat its AfterTaxes when known, so a CDR built from a
+// report of a VAT tariff can be checked with VerifyCDR. Other CDR fields
+// (total_energy, total_time, periods, tariffs) are not touched.
+func ApplyPricingReport(cdr *CDR, rep pricing.Report) {
+	cdr.TotalCost = priceFromMoney(rep.TotalCost)
+	set := func(dst **Price, m pricing.Money) {
+		if m.BeforeTaxes.IsZero() && (m.AfterTaxes == nil || m.AfterTaxes.IsZero()) {
+			*dst = nil
+			return
+		}
+		p := priceFromMoney(m)
+		*dst = &p
+	}
+	set(&cdr.TotalEnergyCost, rep.TotalEnergyCost)
+	set(&cdr.TotalTimeCost, rep.TotalTimeCost)
+	set(&cdr.TotalParkingCost, rep.TotalParkingCost)
+	set(&cdr.TotalFixedCost, rep.TotalFixedCost)
+	if rep.TotalReservationCost != nil {
+		p := priceFromMoney(*rep.TotalReservationCost)
+		cdr.TotalReservationCost = &p
+	}
+}
+
+func priceFromMoney(m pricing.Money) Price {
+	p := Price{ExclVAT: types.Number{Decimal: m.BeforeTaxes}}
+	if m.AfterTaxes != nil {
+		p.InclVAT = &types.Number{Decimal: *m.AfterTaxes}
+	}
+	return p
+}
