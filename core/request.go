@@ -2,6 +2,7 @@ package core
 
 import (
 	"context"
+	"net/url"
 	"strings"
 
 	"github.com/oklog/ulid/v2"
@@ -54,4 +55,36 @@ func ContextWithIdempotencyKey(ctx context.Context, key string) context.Context 
 func idempotencyKeyFromContext(ctx context.Context) string {
 	k, _ := ctx.Value(idempotencyKeyKey{}).(string)
 	return strings.TrimSpace(k)
+}
+
+type callbackTailKey struct{}
+
+// ContextWithCallbackTail returns ctx carrying the tail of a callback route.
+// The generated callback handlers (Commands and ChargingProfiles result
+// endpoints) call it with the part of the request path that follows the fixed
+// route.
+func ContextWithCallbackTail(ctx context.Context, tail string) context.Context {
+	return context.WithValue(ctx, callbackTailKey{}, tail)
+}
+
+// CallbackTail returns the part of the request path that followed the fixed
+// callback route, for example "START_SESSION/abc" when the sender chose the
+// response_url <commands endpoint>/START_SESSION/abc. It is empty when the
+// result was posted to the bare route. The value is path-unescaped, so an
+// identifier containing "/" cannot be told from a separator: avoid it.
+func CallbackTail(ctx context.Context) string {
+	tail, _ := ctx.Value(callbackTailKey{}).(string)
+	return tail
+}
+
+// CallbackURL builds a response_url for a callback route: base followed by one
+// path-escaped segment per element of segments. base is the URL of the
+// sender's own endpoint for the module (for the ChargingProfiles callback,
+// including the "/response" route).
+func CallbackURL(base string, segments ...string) string {
+	u := strings.TrimRight(base, "/")
+	for _, s := range segments {
+		u += "/" + url.PathEscape(s)
+	}
+	return u
 }
