@@ -220,6 +220,13 @@ type Options struct {
 	StrictTimeZone bool
 	// Tolerance is the allowed absolute difference in Verify comparisons; the default is zero.
 	Tolerance decimal.Decimal
+	// MoneyTolerance, EnergyTolerance and TimeTolerance override Tolerance for one
+	// unit of Verify comparisons: money totals, energy in kWh, and durations in
+	// hours. A nil value falls back to Tolerance, so an explicit zero is a valid
+	// override.
+	MoneyTolerance  *decimal.Decimal
+	EnergyTolerance *decimal.Decimal
+	TimeTolerance   *decimal.Decimal
 	// CurrencyPrecision rounds totals to the given decimal places when set; nil keeps OCPI scale-4 totals.
 	CurrencyPrecision *int
 }
@@ -245,8 +252,11 @@ type EmbeddedTotals struct {
 	TotalReservationCost *Money
 	// TotalEnergy is the optional CDR-reported total energy volume.
 	TotalEnergy *decimal.Decimal
-	// TotalTime is the optional CDR-reported total charging time volume.
+	// TotalTime is the optional CDR-reported total session duration in hours,
+	// including both charging and not charging time.
 	TotalTime *decimal.Decimal
+	// TotalParkingTime is the optional CDR-reported total not-charging duration in hours.
+	TotalParkingTime *decimal.Decimal
 }
 
 // ReservationType is an OCPI reservation restriction value.
@@ -258,3 +268,14 @@ const (
 	// ReservationTypeReservationExpires is the OCPI RESERVATION_EXPIRES restriction value.
 	ReservationTypeReservationExpires ReservationType = "RESERVATION_EXPIRES"
 )
+
+func (o Options) moneyTolerance() decimal.Decimal  { return tolOr(o.MoneyTolerance, o.Tolerance) }
+func (o Options) energyTolerance() decimal.Decimal { return tolOr(o.EnergyTolerance, o.Tolerance) }
+func (o Options) timeTolerance() decimal.Decimal   { return tolOr(o.TimeTolerance, o.Tolerance) }
+
+func tolOr(unit *decimal.Decimal, def decimal.Decimal) decimal.Decimal {
+	if unit != nil {
+		return *unit
+	}
+	return def
+}

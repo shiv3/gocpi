@@ -188,6 +188,7 @@ func newNeutralInput(cdr CDR, tariffs []pricing.Tariff) pricing.Input {
 			TotalReservationCost: moneyFromPrice(cdr.TotalReservationCost),
 			TotalEnergy:          decimalPtr(cdr.TotalEnergy.Decimal),
 			TotalTime:            decimalPtr(cdr.TotalTime.Decimal),
+			TotalParkingTime:     numberPtr(cdr.TotalParkingTime),
 		},
 	}
 }
@@ -375,6 +376,13 @@ func moneyFromPrice(price *Price) *pricing.Money {
 func decimalPtr(value decimal.Decimal) *decimal.Decimal {
 	copied := value
 	return &copied
+}
+
+func numberPtr(value *types.Number) *decimal.Decimal {
+	if value == nil {
+		return nil
+	}
+	return decimalPtr(value.Decimal)
 }
 
 func durationSecondsPtr(seconds int) *time.Duration {

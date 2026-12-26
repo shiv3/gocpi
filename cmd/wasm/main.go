@@ -21,6 +21,9 @@ type optsJSON struct {
 	CurrencyPrecision *int   `json:"currencyPrecision"`
 	TimeZone          string `json:"timeZone"`
 	Tolerance         string `json:"tolerance"`
+	MoneyTolerance    string `json:"moneyTolerance"`
+	EnergyTolerance   string `json:"energyTolerance"`
+	TimeTolerance     string `json:"timeTolerance"`
 }
 
 func parseOptions(s string) (pricing.Options, string, error) {
@@ -44,6 +47,24 @@ func parseOptions(s string) (pricing.Options, string, error) {
 			return pricing.Options{}, "", fmt.Errorf("invalid tolerance %q: %w", o.Tolerance, err)
 		}
 		opts.Tolerance = tol
+	}
+	for _, t := range []struct {
+		name string
+		in   string
+		out  **decimal.Decimal
+	}{
+		{"moneyTolerance", o.MoneyTolerance, &opts.MoneyTolerance},
+		{"energyTolerance", o.EnergyTolerance, &opts.EnergyTolerance},
+		{"timeTolerance", o.TimeTolerance, &opts.TimeTolerance},
+	} {
+		if t.in == "" {
+			continue
+		}
+		d, err := decimal.NewFromString(t.in)
+		if err != nil {
+			return pricing.Options{}, "", fmt.Errorf("invalid %s %q: %w", t.name, t.in, err)
+		}
+		*t.out = &d
 	}
 	// currency is read back from the CDR by the caller for the DTO
 	return opts, "", nil

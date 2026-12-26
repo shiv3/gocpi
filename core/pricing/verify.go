@@ -9,10 +9,12 @@ func Verify(in Input, rep Report, opts Options) Verdict {
 		Mismatches: []Mismatch{},
 		Warnings:   append([]Warning(nil), rep.Warnings...),
 	}
-	tolerance := opts.Tolerance
+	moneyTol := opts.moneyTolerance()
+	energyTol := opts.energyTolerance()
+	timeTol := opts.timeTolerance()
 	notVerifiable := false
 
-	addMismatch := func(field string, computed, embedded decimal.Decimal) {
+	addMismatch := func(field string, computed, embedded, tolerance decimal.Decimal) {
 		delta := computed.Sub(embedded)
 		if !delta.Abs().GreaterThan(tolerance) {
 			return
@@ -35,7 +37,7 @@ func Verify(in Input, rep Report, opts Options) Verdict {
 			return
 		}
 
-		addMismatch(field, computed.BeforeTaxes, embedded.BeforeTaxes)
+		addMismatch(field, computed.BeforeTaxes, embedded.BeforeTaxes, moneyTol)
 
 		computedAfter, computedOK := computed.afterTax()
 		if !computedOK {
@@ -51,7 +53,7 @@ func Verify(in Input, rep Report, opts Options) Verdict {
 			return
 		}
 
-		addMismatch(field+".after_taxes", computedAfter, embeddedAfter)
+		addMismatch(field+".after_taxes", computedAfter, embeddedAfter, moneyTol)
 	}
 
 	// A multi-tariff session leaves min_price/max_price undefined, so the engine
@@ -88,6 +90,7 @@ func Verify(in Input, rep Report, opts Options) Verdict {
 
 	totalEnergy := decimal.Zero
 	totalTime := decimal.Zero
+	totalParkingTime := decimal.Zero
 	for _, period := range in.Periods {
 		if period.Energy != nil {
 			totalEnergy = totalEnergy.Add(*period.Energy)
@@ -95,13 +98,21 @@ func Verify(in Input, rep Report, opts Options) Verdict {
 		if period.Time != nil {
 			totalTime = totalTime.Add(*period.Time)
 		}
+		if period.ParkingTime != nil {
+			totalParkingTime = totalParkingTime.Add(*period.ParkingTime)
+		}
 	}
 
 	if in.Embedded.TotalEnergy != nil {
-		addMismatch("total_energy", totalEnergy, *in.Embedded.TotalEnergy)
+		addMismatch("total_energy", totalEnergy, *in.Embedded.TotalEnergy, energyTol)
 	}
+	// OCPI 2.x defines total_time as the whole session duration, charging and
+	// not charging, so PARKING_TIME periods count towards it.
 	if in.Embedded.TotalTime != nil {
-		addMismatch("total_time", totalTime, *in.Embedded.TotalTime)
+		addMismatch("total_time", totalTime.Add(totalParkingTime), *in.Embedded.TotalTime, timeTol)
+	}
+	if in.Embedded.TotalParkingTime != nil {
+		addMismatch("total_parking_time", totalParkingTime, *in.Embedded.TotalParkingTime, timeTol)
 	}
 
 	switch {

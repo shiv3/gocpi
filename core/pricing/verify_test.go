@@ -182,3 +182,68 @@ func totalAfterTaxInput(d func(string) decimal.Decimal, dp func(string) *decimal
 		Periods: []Period{{Start: start, Energy: dp("10"), TariffIndex: intPtr(0)}},
 	}
 }
+
+func TestVerifyTotalTimeIncludesParking(t *testing.T) {
+	d := decimal.RequireFromString
+	dp := func(s string) *decimal.Decimal { v := d(s); return &v }
+
+	in := Input{
+		Periods: []Period{{Time: dp("1")}, {ParkingTime: dp("0.5")}},
+		Embedded: EmbeddedTotals{
+			TotalTime:        dp("1.5"),
+			TotalParkingTime: dp("0.5"),
+		},
+	}
+	v := Verify(in, Report{}, Options{})
+	assert.Equal(t, StatusOK, v.Status, "mismatches = %v", v.Mismatches)
+
+	in.Embedded.TotalTime = dp("1")
+	v = Verify(in, Report{}, Options{})
+	assert.Equal(t, StatusMismatch, v.Status)
+
+	in.Embedded.TotalTime = dp("1.5")
+	in.Embedded.TotalParkingTime = dp("0.25")
+	v = Verify(in, Report{}, Options{})
+	require.Len(t, v.Mismatches, 1)
+	assert.Equal(t, "total_parking_time", v.Mismatches[0].Field)
+}
+
+func TestVerifyToleranceIsPerUnit(t *testing.T) {
+	d := decimal.RequireFromString
+	dp := func(s string) *decimal.Decimal { v := d(s); return &v }
+
+	in := Input{
+		Periods: []Period{{Energy: dp("10"), Time: dp("1")}},
+		Embedded: EmbeddedTotals{
+			TotalCost:   &Money{BeforeTaxes: d("3.01")},
+			TotalEnergy: dp("10.2"),
+			TotalTime:   dp("1.02"),
+		},
+	}
+	rep := Report{TotalCost: Money{BeforeTaxes: d("3.00")}}
+
+	fields := func(v Verdict) []string {
+		out := []string{}
+		for _, m := range v.Mismatches {
+			out = append(out, m.Field)
+		}
+		return out
+	}
+
+	assert.ElementsMatch(t, []string{"total_cost", "total_energy", "total_time"}, fields(Verify(in, rep, Options{})))
+
+	// The plain Tolerance keeps applying to every unit.
+	assert.Empty(t, fields(Verify(in, rep, Options{Tolerance: d("0.2")})))
+
+	// A per-unit tolerance only touches its own unit.
+	assert.ElementsMatch(t, []string{"total_energy", "total_time"},
+		fields(Verify(in, rep, Options{MoneyTolerance: dp("0.01")})))
+	assert.ElementsMatch(t, []string{"total_cost", "total_time"},
+		fields(Verify(in, rep, Options{EnergyTolerance: dp("0.2")})))
+	assert.ElementsMatch(t, []string{"total_cost", "total_energy"},
+		fields(Verify(in, rep, Options{TimeTolerance: dp("0.02")})))
+
+	// A per-unit value overrides the default, including an explicit zero.
+	assert.ElementsMatch(t, []string{"total_cost"},
+		fields(Verify(in, rep, Options{Tolerance: d("0.2"), MoneyTolerance: dp("0")})))
+}
