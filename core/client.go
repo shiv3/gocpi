@@ -49,6 +49,8 @@ type Client struct {
 	metrics    observability.Metrics
 	maxRetries int
 	retryBase  time.Duration
+	now        func() time.Time
+	sleepFn    func(ctx context.Context, d time.Duration) error
 }
 
 // ClientOption configures a Client.
@@ -60,6 +62,12 @@ func NewClient(opts ...ClientOption) *Client {
 	c := &Client{retryBase: 200 * time.Millisecond}
 	for _, opt := range opts {
 		opt(c)
+	}
+	if c.now == nil {
+		c.now = time.Now
+	}
+	if c.sleepFn == nil {
+		c.sleepFn = sleep
 	}
 	if c.doer == nil {
 		c.doer = http.DefaultClient
@@ -114,7 +122,7 @@ func (c *Client) Do(ctx context.Context, method, rawURL string, body any) (*http
 				wait = serverWait
 			}
 			serverWait = 0
-			if err := sleep(ctx, wait); err != nil {
+			if err := c.sleepFn(ctx, wait); err != nil {
 				return nil, err
 			}
 		}
@@ -156,7 +164,7 @@ func (c *Client) Do(ctx context.Context, method, rawURL string, body any) (*http
 		c.metrics.ObserveClient(method, resp.StatusCode, time.Since(start))
 		if i < attempts-1 && retryableStatus(resp.StatusCode) &&
 			(replay || resp.StatusCode == http.StatusTooManyRequests) {
-			if d, ok := retryAfter(resp, time.Now()); ok {
+			if d, ok := retryAfter(resp, c.now()); ok {
 				serverWait = d
 			}
 			_ = resp.Body.Close()
@@ -260,6 +268,31 @@ func sleep(ctx context.Context, d time.Duration) error {
 		return ctx.Err()
 	case <-t.C:
 		return nil
+	}
+}
+
+// WithClientClock sets the clock used to interpret an HTTP-date Retry-After
+// header (the date is compared with this clock's now). The default is
+// time.Now. Request latency metrics keep measuring wall time. A nil now keeps
+// the default.
+func WithClientClock(now func() time.Time) ClientOption {
+	return func(c *Client) {
+		if now != nil {
+			c.now = now
+		}
+	}
+}
+
+// WithClientSleep replaces how the client waits between retries (backoff and
+// Retry-After). The function must return ctx.Err() when ctx is done before d
+// has elapsed. The default waits on a wall-clock timer. Use it with a
+// simulated clock so that retries advance simulated time instead of blocking.
+// A nil fn keeps the default.
+func WithClientSleep(fn func(ctx context.Context, d time.Duration) error) ClientOption {
+	return func(c *Client) {
+		if fn != nil {
+			c.sleepFn = fn
+		}
 	}
 }
 

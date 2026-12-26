@@ -222,6 +222,7 @@ make lint        # golangci-lint
 ```
 
 See [docs/architecture.md](docs/architecture.md) for the design overview.
+See [docs/simulated-time.md](docs/simulated-time.md) for running at simulated or accelerated time.
 
 ## License
 

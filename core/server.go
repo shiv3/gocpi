@@ -26,6 +26,7 @@ type Server struct {
 	logger     *slog.Logger
 	metrics    observability.Metrics
 	mux        *Mux
+	now        func() time.Time
 
 	noPartyPathCheck bool
 }
@@ -52,6 +53,9 @@ func NewServer(opts ...ServerOption) *Server {
 	if s.mux == nil {
 		s.mux = &Mux{mux: http.NewServeMux()}
 	}
+	if s.now == nil {
+		s.now = time.Now
+	}
 	// The party/path check needs an authenticated party, so it is only active
 	// when a TokenStore is configured.
 	s.mux.checkPartyPath = s.tokenStore != nil && !s.noPartyPathCheck
@@ -76,6 +80,7 @@ func (s *Server) Handler() http.Handler {
 	h = s.authMiddleware(h)
 	h = s.contextMiddleware(h)
 	h = s.recoverMiddleware(h)
+	h = s.clockMiddleware(h)
 	return h
 }
 
@@ -85,9 +90,33 @@ type statusRecorder struct {
 	status int
 }
 
+// Unwrap returns the underlying ResponseWriter (http.ResponseController
+// convention).
+func (s *statusRecorder) Unwrap() http.ResponseWriter { return s.ResponseWriter }
+
 func (s *statusRecorder) WriteHeader(code int) {
 	s.status = code
 	s.ResponseWriter.WriteHeader(code)
+}
+
+// serverClockWriter carries the Server clock; installed by clockMiddleware.
+type serverClockWriter struct {
+	http.ResponseWriter
+	now func() time.Time
+}
+
+func (c *serverClockWriter) clockNow() time.Time { return c.now() }
+
+// Unwrap returns the underlying ResponseWriter (http.ResponseController
+// convention).
+func (c *serverClockWriter) Unwrap() http.ResponseWriter { return c.ResponseWriter }
+
+// clockMiddleware makes the Server clock available to WriteResponse and
+// WriteError, which stamp the envelope timestamp.
+func (s *Server) clockMiddleware(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		next.ServeHTTP(&serverClockWriter{ResponseWriter: w, now: s.now}, r)
+	})
 }
 
 // metricsMiddleware records server request observations. It wraps the mux so the
@@ -178,6 +207,19 @@ func WithTokenStore(ts TokenStore) ServerOption { return func(s *Server) { s.tok
 // token owner; they should pass this option and authorise the path themselves.
 // Without a TokenStore there is no authenticated party and no check is done.
 func WithoutPartyPathCheck() ServerOption { return func(s *Server) { s.noPartyPathCheck = true } }
+
+// WithClock sets the clock that stamps the "timestamp" of every response
+// envelope written through a handler served by this Server (WriteResponse and
+// WriteError, including the generated handlers). The default is time.Now. Use
+// it to run the server at simulated or accelerated time. Request latency
+// metrics keep measuring wall time. A nil now keeps the default.
+func WithClock(now func() time.Time) ServerOption {
+	return func(s *Server) {
+		if now != nil {
+			s.now = now
+		}
+	}
+}
 
 // WithServerLogger sets the server logger.
 func WithServerLogger(l *slog.Logger) ServerOption { return func(s *Server) { s.logger = l } }
