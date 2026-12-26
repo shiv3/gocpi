@@ -81,7 +81,7 @@ func WriteResponse[T any](w http.ResponseWriter, httpStatus int, data T, code st
 		Data:          data,
 		StatusCode:    int(code),
 		StatusMessage: msg,
-		Timestamp:     time.Now().UTC(),
+		Timestamp:     responseNow(w),
 	})
 }
 
@@ -98,6 +98,29 @@ func WriteError(w http.ResponseWriter, e *status.Error) error {
 	return json.NewEncoder(w).Encode(map[string]any{
 		"status_code":    int(e.Code),
 		"status_message": e.Message,
-		"timestamp":      time.Now().UTC(),
+		"timestamp":      responseNow(w),
 	})
+}
+
+// clockWriter is implemented by the response writer the Server hands to
+// handlers; it carries the Server's clock (see WithClock).
+type clockWriter interface {
+	http.ResponseWriter
+	clockNow() time.Time
+}
+
+// responseNow returns the envelope timestamp for w: the Server clock when w is
+// (or wraps, via Unwrap) a writer created by a Server, wall time otherwise.
+func responseNow(w http.ResponseWriter) time.Time {
+	for w != nil {
+		if cw, ok := w.(clockWriter); ok {
+			return cw.clockNow().UTC()
+		}
+		u, ok := w.(interface{ Unwrap() http.ResponseWriter })
+		if !ok {
+			break
+		}
+		w = u.Unwrap()
+	}
+	return time.Now().UTC()
 }
