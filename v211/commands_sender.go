@@ -46,16 +46,18 @@ func RegisterCommandsSender(mux *core.Mux, basePath string, h CommandsSenderHand
 	// basePath may be a full URL or a path; routes use its path.
 	bu, _ := url.Parse(basePath)
 	base := strings.TrimRight(bu.Path, "/")
-	mux.Handle(http.MethodPost, base, func(w http.ResponseWriter, r *http.Request) {
+	callback := func(w http.ResponseWriter, r *http.Request) {
 		var body CommandResponse
 		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
 			_ = core.WriteError(w, status.GenericClient("invalid request body"))
 			return
 		}
-		if herr := h.PostCommandResult(r.Context(), body); herr != nil {
+		if herr := h.PostCommandResult(core.ContextWithCallbackTail(r.Context(), r.PathValue("callback_tail")), body); herr != nil {
 			_ = core.WriteError(w, herr)
 			return
 		}
 		_ = core.WriteResponse(w, http.StatusOK, struct{}{}, status.Success, "")
-	})
+	}
+	mux.Handle(http.MethodPost, base, callback)
+	mux.Handle(http.MethodPost, base+"/{callback_tail...}", callback)
 }

@@ -66,18 +66,20 @@ func RegisterChargingprofilesSender(mux *core.Mux, basePath string, h Chargingpr
 	// basePath may be a full URL or a path; routes use its path.
 	bu, _ := url.Parse(basePath)
 	base := strings.TrimRight(bu.Path, "/")
-	mux.Handle(http.MethodPost, base+"/response", func(w http.ResponseWriter, r *http.Request) {
+	callback := func(w http.ResponseWriter, r *http.Request) {
 		var body ActiveChargingProfileResult
 		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
 			_ = core.WriteError(w, status.GenericClient("invalid request body"))
 			return
 		}
-		if herr := h.PostChargingProfileCallback(r.Context(), body); herr != nil {
+		if herr := h.PostChargingProfileCallback(core.ContextWithCallbackTail(r.Context(), r.PathValue("callback_tail")), body); herr != nil {
 			_ = core.WriteError(w, herr)
 			return
 		}
 		_ = core.WriteResponse(w, http.StatusOK, struct{}{}, status.Success, "")
-	})
+	}
+	mux.Handle(http.MethodPost, base+"/response", callback)
+	mux.Handle(http.MethodPost, base+"/response"+"/{callback_tail...}", callback)
 	mux.Handle(http.MethodPut, base+"/{session_id}", func(w http.ResponseWriter, r *http.Request) {
 		var body ActiveChargingProfile
 		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {

@@ -683,9 +683,20 @@ func (g *apiGen) emitRoute(b *bytes.Buffer, op operation) {
 	if op.StripPath != "" {
 		pattern = "base + " + fmt.Sprintf("%q", op.StripPath)
 	}
-	fmt.Fprintf(b, "\tmux.Handle(%s, %s, func(w http.ResponseWriter, r *http.Request) {\n", op.Method, pattern)
+	if op.Callback {
+		// The sender picks the response_url, so it may carry an identifier
+		// after the fixed route: serve the same handler on a wildcard tail and
+		// hand the tail to the handler through the context.
+		fmt.Fprintf(b, "\tcallback := func(w http.ResponseWriter, r *http.Request) {\n")
+	} else {
+		fmt.Fprintf(b, "\tmux.Handle(%s, %s, func(w http.ResponseWriter, r *http.Request) {\n", op.Method, pattern)
+	}
 
-	callArgs := []string{"r.Context()"}
+	ctxExpr := "r.Context()"
+	if op.Callback {
+		ctxExpr = "core.ContextWithCallbackTail(r.Context(), r.PathValue(\"callback_tail\"))"
+	}
+	callArgs := []string{ctxExpr}
 	for _, p := range op.PathParams {
 		callArgs = append(callArgs, fmt.Sprintf("r.PathValue(%q)", p))
 	}
@@ -746,6 +757,12 @@ func (g *apiGen) emitRoute(b *bytes.Buffer, op operation) {
 	default:
 		fmt.Fprintf(b, "\t\tif herr := %s; herr != nil {\n\t\t\t_ = core.WriteError(w, herr)\n\t\t\treturn\n\t\t}\n", call)
 		b.WriteString("\t\t_ = core.WriteResponse(w, http.StatusOK, struct{}{}, status.Success, \"\")\n")
+	}
+	if op.Callback {
+		b.WriteString("\t}\n")
+		fmt.Fprintf(b, "\tmux.Handle(%s, %s, callback)\n", op.Method, pattern)
+		fmt.Fprintf(b, "\tmux.Handle(%s, %s+%q, callback)\n", op.Method, pattern, "/{callback_tail...}")
+		return
 	}
 	b.WriteString("\t})\n")
 }
